@@ -1,83 +1,102 @@
 # TrackCard by classiphil
 
-**Version 0.9.0 beta** · [Änderungen](CHANGELOG.md)
+**Ein Audio-CD-Player für die PlayStation 2, der Titel und Zeit auf dem Display der Speicherkarte anzeigt.**
 
-*English version: [README.md](README.md)*
-
-**Ein Audio-CD-Player für die PlayStation 2, der Titel und Zeit auf dem Display der
-Speicherkarte anzeigt.** PSxMemCard Gen2 in den Schacht, CD einlegen, Fernseher auslassen.
+Version 0.9.0 beta · [Änderungen](CHANGELOG.md) · [English](README.md)
 
 ![Kartendisplay (am PC gerendert)](docs/card_display.png)
 
-Auch der optische Ausgang ist besonders: Er umgeht den 48-kHz-Mischer des Soundchips
-und bekommt das Signal direkt vom CD-Chip, mit den 44,1 kHz der CD.
+PSxMemCard Gen2 in den Schacht, CD einlegen, Fernseher auslassen. Der optische Ausgang
+bekommt sein Signal mit 44,1 kHz direkt vom CD-Chip, ohne Umweg über den
+48-kHz-Mischer des Soundchips.
 
-![Oberfläche (am PC gerendert)](docs/screen_de.png)
+![Bild am Fernseher (am PC gerendert)](docs/screen_de.png)
 
-## Kartendisplay einrichten
+## Funktionen
 
-Die Karte braucht eine angepasste Firmware, sd2psXtd 1.5.2 mit dem Patch aus dem
-Ordner `firmware`. Sie ergänzt einen **inoffiziellen** Befehl, mit dem der Player
-Text auf die Karte schickt. Fertig gebaut liegt sie als `sd2psx_1.5.2-text.uf2` im
-Release-Paket, gedacht nur für die PSxMemCard Gen2. Bauanleitung und Einzelheiten stehen in
-[README.md](README.md#set-up-the-card-display). Flashen auf eigene Gefahr, die
-originale UF2-Datei bitte aufheben. Ohne diese Firmware läuft TrackCard auch, dann
-aber nur mit der Anzeige auf dem Fernseher.
+- Titelnummer und Zeit auf der Speicherkarte, umschaltbar zwischen Titelzeit, Rest des Titels und Rest der CD
+- Direkter optischer Ausgang mit 44,1 kHz, ohne Umrechnung
+- Zusätzlich Analogton, auf 48 kHz umgerechnet
+- Keine Lücken zwischen den Titeln
+- Digitale Stille bei Pause und Titelsprung
+- Alles oder einen Titel wiederholen, 10 Sekunden springen
+- Deutsch und Englisch, PAL und NTSC, automatisch gewählt
+- Läuft auch ohne die Karte, dann nur mit der Anzeige am Fernseher
 
-## Getestet
+## Schnellstart
 
-Bisher nur auf einer SCPH-50004 mit Platine GH-023 (V9) und einer PSxMemCard Gen2.
-Andere Modelle können innen anders verschaltet sein. Rückmeldungen bitte mit
-Modell, Platine und DAC.
+Voraussetzung ist eine PS2, die Homebrew startet, zum Beispiel mit FreeMcBoot und uLaunchELF.
 
-Die 44,1 kHz ergeben sich aus dem Signalweg im Service-Manual und aus einem
-Hörtest, bei dem nur der CD-Chip als Quelle infrage kam. Nachgemessen oder Bit für
-Bit verglichen ist das nicht.
+1. Release-Paket herunterladen und `TRACKCARD.ELF` auf einen USB-Stick kopieren.
+2. In den Systemeinstellungen der Konsole den optischen Digitalausgang einschalten.
+3. `TRACKCARD.ELF` starten und eine Audio-CD einlegen. Die Wiedergabe beginnt von selbst.
+4. Für das Kartendisplay die Karten-Firmware einspielen, siehe unten.
 
 ## Bedienung
-
-`TRACKCARD.ELF` auf einen USB-Stick kopieren und zum Beispiel mit uLaunchELF
-starten. In den Systemeinstellungen der Konsole sollte der optische
-Digitalausgang eingeschaltet sein. Die Wiedergabe startet nach dem Einlegen von selbst.
 
 | Taste | Funktion |
 |---|---|
 | Kreuz | Play / Pause |
 | Quadrat | Stopp |
 | L1, L2 / R1, R2 | Titel zurück / vor |
-| Steuerkreuz links / rechts | 10 s zurück / vor |
-| Dreieck | Wiederholen aus / alle / Titel |
+| Steuerkreuz links / rechts | 10 Sekunden zurück / vor |
+| Steuerkreuz oben | Titelzeit / Rest Titel / Rest CD |
+| Steuerkreuz unten | Optik + Analog / nur Optik |
+| Dreieck | Wiederholen aus / alle / ein Titel |
 | SELECT | Bild aus / an |
 | START | Beenden |
-| Steuerkreuz oben | Zeitanzeige: Titelzeit / Rest Titel / Rest CD (Karte und Fernseher) |
-| Steuerkreuz unten | Tonausgang: Optik + Analog (Vorgabe) / nur Optik |
-| Kreis | Lesemodus: durchgehend (Vorgabe) oder Blöcke als Reserve |
+| Kreis | Reserve-Lesemodus, falls eine CD nicht durchgehend läuft |
 
-Die Sprache folgt der Einstellung der Konsole (Deutsch, sonst Englisch).
+Einstellungen werden nicht gespeichert.
 
-**Tonausgang:** Die Optik ist immer aktiv, Steuerkreuz unten schaltet nur die analoge
-Kopie dazu oder weg. Bei Titelsprung und Pause sendet TrackCard digitale Stille.
+## Kartendisplay
 
-**Analogausgang:** Er bekommt eine eigene, auf 48 kHz umgerechnete Kopie der Musik.
-Das optische Signal ändert sich dadurch nicht. Analog läuft etwa 0,1 bis 0,2 s hinter
-der Optik her. Bisher ist das nur am PC simuliert, noch nicht auf einer Konsole gehört.
+Die PSxMemCard Gen2 braucht eine angepasste Version der Firmware sd2psXtd 1.5.2. Sie liegt
+als `sd2psx_1.5.2-text.uf2` im Release-Paket und wird wie jedes andere sd2psXtd-Update eingespielt.
 
-**Laser:** Bei den Baureihen V9 bis V12 gelten Laserausfälle als bekannt. Der
-übliche Schutz ist ein PICfix, dieser Player ersetzt ihn nicht.
+> **Flashen auf eigene Gefahr.** Die Datei ist nur für die PSxMemCard Gen2 gedacht. Sichere
+> vorher deine Spielstände und hebe die originale Firmware vom
+> [sd2psXtd-Projekt](https://github.com/sd2psXtd/firmware) auf, damit du zurück kannst.
+
+Ein paar Sekunden nach dem Beenden von TrackCard zeigt die Karte wieder ihr normales Bild.
+
+## Getestete Geräte
+
+| Konsole | Platine | Karte | Optik | Analog |
+|---|---|---|---|---|
+| SCPH-50004 | GH-023 (V9) | PSxMemCard Gen2 | läuft | noch nicht bestätigt |
+
+TrackCard ist eine Beta und lief bisher nur auf dieser einen Konsole. Andere Modelle können
+innen anders verschaltet sein. Wenn du eines ausprobierst, eröffne bitte ein Issue mit
+Modell, Platine, DAC und dem, was du hörst.
+
+## Gut zu wissen
+
+- **Analog kommt später als Optik**, etwa 0,1 bis 0,2 Sekunden. Beides gleichzeitig klingt wie ein Echo.
+- **Der DAC schaltet um** zwischen Musik (44,1 kHz) und Stille (48 kHz). Falls deiner dabei knackt, melde es bitte.
+- **Die 44,1 kHz sind hergeleitet, nicht gemessen.** Sie ergeben sich aus dem Signalweg im
+  Service-Manual und aus einem Hörtest, bei dem nur der CD-Chip als Quelle infrage kam.
+- **Laser schützen:** Bei späten Fat-Modellen (V9 bis V12) sind Laserausfälle bekannt. Üblicher
+  Schutz ist ein PICfix. TrackCard ersetzt ihn nicht.
+
+Funktionsweise und Bauanleitung stehen in der [englischen Anleitung](README.md#how-it-works).
 
 ## Dank
 
-- [ps2dev](https://github.com/ps2dev) für Compiler, ps2sdk und gsKit
-- [sd2psXtd](https://github.com/sd2psXtd/firmware) für die Firmware der Speicherkarte
-- [mmceman](https://github.com/ps2-mmce/mmceman) für den Treiber, der mit der Karte spricht
-- [PCSX2](https://github.com/PCSX2/pcsx2), dessen Quellcode geholfen hat, Soundchip und Laufwerk zu verstehen
+- [ps2dev](https://github.com/ps2dev): Compiler, ps2sdk und gsKit
+- [sd2psXtd](https://github.com/sd2psXtd/firmware): Firmware der Speicherkarte
+- [mmceman](https://github.com/ps2-mmce/mmceman): Kartentreiber
+- [PCSX2](https://github.com/PCSX2/pcsx2): Der Quellcode hat geholfen, Soundchip und Laufwerk zu verstehen
 
 TrackCard ist mit KI-Unterstützung entstanden: Den größten Teil des Codes hat Claude
 (Anthropic) geschrieben. Idee, Vorgaben und Tests auf echter Hardware: classiphil.
 
-## Weiteres
+## Lizenz
 
-Bauen, Funktionsweise und Lizenzen: siehe [README.md](README.md).
+Der eigene Code steht unter der [MIT-Lizenz](LICENSE). Der Patch für sd2psXtd und die
+angepasste Karten-Firmware stehen unter GPL-3.0. Ihr Quellcode ist der Originalstand `1.5.2`
+plus der Patch in diesem Projekt. Alle Lizenztexte liegen in [`LICENSES`](LICENSES).
 
-Das Projekt enthält keinen Code von Sony, kein BIOS, keine Spiele und keine Musik. Es
-kopiert keine CDs und umgeht keinen Kopierschutz.
+Das Projekt enthält keinen Code von Sony, kein BIOS, keine Spiele und keine Musik. Es kopiert
+keine CDs und umgeht keinen Kopierschutz. Es steht in keiner Verbindung zu Sony, BitFunx oder
+dem sd2psXtd-Projekt. „PlayStation“ ist eine Marke von Sony Interactive Entertainment.

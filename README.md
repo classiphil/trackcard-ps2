@@ -1,154 +1,144 @@
 # TrackCard by classiphil
 
-**Version 0.9.0 beta** · [Changes](CHANGELOG.md)
+**An audio CD player for the PlayStation 2 that shows track and time on your memory card's display.**
 
-*Deutsche Fassung: [README.de.md](README.de.md)*
-
-**An audio CD player for the PlayStation 2 that shows track and time on your memory
-card's display.** Put a PSxMemCard Gen2 in the slot, insert a CD, and leave the TV off.
+Version 0.9.0 beta · [Changelog](CHANGELOG.md) · [Deutsche Anleitung](README.de.md)
 
 ![Card display (rendered on a PC)](docs/card_display.png)
 
-The optical output is special too: it bypasses the sound chip's 48 kHz mixer and gets
-the signal straight from the CD signal processor, at the CD's own 44.1 kHz.
+Put a PSxMemCard Gen2 in the slot, insert a CD, and leave the TV off. The optical
+output gets its signal straight from the CD chip at 44.1 kHz, without passing through
+the sound chip's 48 kHz mixer.
 
-![Screen (rendered on a PC)](docs/screen.png)
+![TV screen (rendered on a PC)](docs/screen.png)
 
 ## Features
 
-- Track number and play time on the PSxMemCard Gen2 display (needs the modified card firmware, see [Set up the card display](#set-up-the-card-display))
-- Shows track time, time left on the track or time left on the CD
-- Runs without the card as well, then only with the picture on the TV
-- Optical output directly from the CD chip, no resampling
-- Continuous playback: the rest of the disc is read with one single command, so there are no gaps between tracks
-- Clean digital silence on track changes, seeking and pause, so the DAC keeps a signal
-- Analog output as well, converted to 48 kHz; can be switched off
-- Repeat off / all / one, 10-second skip, CD-Extra data tracks are left out
-- German or English, following the console's language setting; PAL and NTSC
-- Screen dims after three minutes, SELECT turns the picture off
+- Track number and time on the memory card, switchable between track time, track left and CD left
+- Direct 44.1 kHz optical output, no resampling
+- Analog output as an extra, converted to 48 kHz
+- No gaps between tracks
+- Digital silence on pause and track changes
+- Repeat all or one track, skip 10 seconds
+- German and English, PAL and NTSC, chosen automatically
+- Works without the card too, with the display on the TV only
 
-## Tested hardware
+## Quick start
 
-| Console | Board | Optical out | Card display |
-|---|---|---|---|
-| SCPH-50004 | GH-023 (V9) | works | PSxMemCard Gen2, works |
+You need a PS2 that can run homebrew, for example with FreeMcBoot and uLaunchELF.
 
-This is the only console it has been tried on. Other models may be wired
-differently inside. Reports are welcome: please include model, board, DAC, and
-whether music plays, clicks or stays silent.
+1. Download the release package and copy `TRACKCARD.ELF` to a USB stick.
+2. In the console's system settings, turn on the optical digital output.
+3. Start `TRACKCARD.ELF` and insert an audio CD. Playback starts by itself.
+4. For the card display, install the card firmware as described below.
 
-The 44.1 kHz claim follows from the signal path in the service manual and from a
-listening test in which the CD chip was the only possible source. It has not been
-verified with a measuring device or by a bit-for-bit comparison.
-
-## Set up the card display
-
-The easy way: flash `sd2psx_1.5.2-text.uf2` from the release package, the same way
-as any other sd2psXtd update. It was built for the PSxMemCard Gen2; do not use it on
-other cards.
-
-Technically, track and time on the card need a modified sd2psXtd 1.5.2 (variant `SD2PSX`). It adds the **unofficial** MMCE command `0x70`:
-
-    8B 70 FF <length> <text, up to 64 characters, lines separated by \n> ... FF
-
-The card returns to its normal picture five seconds after the last text. The
-command is not part of the official protocol, and the number may be assigned to
-something else in the future. Flashing is at your own risk; keep the original UF2.
-
-    git clone --recursive -b 1.5.2 https://github.com/sd2psXtd/firmware
-    cd firmware && git apply /path/to/this/project/firmware/sd2psXtd_1.5.2_text.patch
-
-To build it yourself, continue as described there with `-DVARIANT=SD2PSX`.
-
-## Use
-
-1. Copy `TRACKCARD.ELF` from the release package to a USB stick and start it, for example with uLaunchELF.
-2. In the console's system settings, "DIGITAL OUT (OPTICAL)" should be on.
-3. Insert an audio CD. Playback starts by itself.
+## Controls
 
 | Button | Function |
 |---|---|
 | Cross | play / pause |
 | Square | stop |
 | L1, L2 / R1, R2 | previous / next track |
-| D-pad left / right | back / forward 10 s |
-| Triangle | repeat |
+| D-pad left / right | back / forward 10 seconds |
+| D-pad up | track time / track left / CD left |
+| D-pad down | optical + analog / optical only |
+| Triangle | repeat off / all / one track |
 | SELECT | picture off / on |
 | START | exit |
-| D-pad up | time shown: track time / track left / CD left (card and TV) |
-| D-pad down | sound output: optical + analog (default) / optical only |
-| Circle | read mode: continuous (default) or blocks, as a fallback |
+| Circle | fallback read mode, if a disc does not play continuously |
 
-The optical output is always active; D-pad down only adds or removes the analog copy.
-The silence between tracks and in pause is sent at 48 kHz, the music at 44.1 kHz, so
-the DAC switches rates at these points. Please report if yours clicks.
+Settings are not saved.
 
-### Analog output
+## Card display
 
-The optical path bypasses the sound chip's mixer, so the analog output gets its own
-copy of the music: the I/O processor converts it to 48 kHz (8-tap polyphase filter,
-fixed ratio 147/160). This does not alter the optical signal. Analog lags behind
-optical by roughly 0.1 to 0.2 s, so do not listen to both at once, and it is cut off
-slightly early when the disc or a repeated track ends. If it
-drops out, the screen shows a counter.
+The PSxMemCard Gen2 needs a modified version of the sd2psXtd 1.5.2 firmware. It is in
+the release package as `sd2psx_1.5.2-text.uf2`. Install it like any other sd2psXtd update.
 
-**Status: the analog output has only been simulated on a PC so far, not yet heard on a console.**
+> **Flash at your own risk.** This file is only for the PSxMemCard Gen2. Back up your
+> saves and keep the original firmware from the
+> [sd2psXtd project](https://github.com/sd2psXtd/firmware) so you can go back.
 
-## Protect the laser
+The card shows its normal picture again a few seconds after TrackCard ends.
 
-Some later fat consoles (V9 to V12, SCPH-5000x) are known for laser failures that
-people blame on the disc drive's driver chip. A PICfix is the usual protection.
-This player cannot replace it.
+## Tested hardware
 
-## Build
+| Console | Board | Card | Optical | Analog |
+|---|---|---|---|---|
+| SCPH-50004 | GH-023 (V9) | PSxMemCard Gen2 | works | not confirmed yet |
 
-Needs [ps2dev](https://github.com/ps2dev/ps2dev) including ps2sdk and gsKit.
+This is a beta, and it has only been tried on this one console. Other models may be wired
+differently inside. If you try one, please open an issue with your model, board, DAC and
+what you hear.
 
-    make            # TRACKCARD.ELF
+## Good to know
+
+- **Analog lags behind optical** by about 0.1 to 0.2 seconds. Do not listen to both at once.
+- **The DAC switches rates** between music (44.1 kHz) and silence (48 kHz). Please report it if yours clicks.
+- **44.1 kHz is derived, not measured.** It follows from the signal path in the service
+  manual and from a listening test where the CD chip was the only possible source.
+- **Protect your laser.** Later fat consoles (V9 to V12) are known for laser failures. The
+  usual protection is a PICfix. TrackCard does not replace it.
+
+## How it works
+
+    CD chip ──digital──► sound chip input ──pass-through──► optical output
+       └────data──► I/O processor ──44.1 to 48 kHz──► sound chip mixer ──► analog output
+
+Register `0xBF9007C0` of the sound chip can connect its digital input directly to its
+digital output. TrackCard sets this switch and reads the disc at single speed with one
+continuous CD-DA command.
+
+The analog copy goes through an 8-tap polyphase filter with the fixed ratio 160/147. It
+runs at the lowest priority, so the optical output always comes first.
+
+Text reaches the card through an **unofficial** addition to the MMCE protocol:
+
+    8B 70 FF <length> <text, up to 64 characters, lines separated by \n> ... FF
+
+Command `0x70` is not part of the official protocol and may be assigned differently in the future.
+
+## Building
+
+You need [ps2dev](https://github.com/ps2dev/ps2dev) with ps2sdk and gsKit.
+
+    make            # builds TRACKCARD.ELF
     make test       # logic tests on a PC, gcc only
-    make vorschau   # renders the screens on a PC
-
-`iop/mmceman.irx` is a prebuilt [mmceman](https://github.com/ps2-mmce/mmceman)
-(commit 7ce3d72b04) with `firmware/mmceman_set_text.patch`.
-`src/assets.c` and `iop/filter.h` are generated:
-
-    python3 tools/gen_assets.py assets/Montserrat-wght.ttf src
-    python3 tools/gen_filter.py iop/filter.h
+    make vorschau   # renders the TV screens on a PC
 
 | Folder | Content |
 |---|---|
 | `src` | main program, player logic, user interface |
-| `iop` | module that reads the disc and switches the optical output |
-| `firmware` | patches for the memory card and its driver |
-| `test` | tests and preview for the PC |
+| `iop` | disc reading, optical switch, analog conversion |
+| `firmware` | patches for the card firmware and the card driver |
+| `test`, `tools` | tests, generators for font, graphics and filter |
 
-## How it works
+`iop/mmceman.irx` is a prebuilt mmceman (commit `7ce3d72b04`) with
+`firmware/mmceman_set_text.patch`.
 
-Drive, CD signal processor (DOUT) → sound chip (DIN) → optical connector. The sound
-chip has a switch, register `0xBF9007C0`, that connects its digital input to its
-digital output. The player sets this switch and keeps the drive reading in CD-DA
-mode at single speed.
+To build the card firmware:
+
+    git clone --recursive -b 1.5.2 https://github.com/sd2psXtd/firmware sd2psxtd
+    cd sd2psxtd
+    git apply /path/to/trackcard-ps2/firmware/sd2psXtd_1.5.2_text.patch
+
+Then follow the sd2psXtd build instructions with `-DVARIANT=SD2PSX`.
 
 ## Credits
 
-- [ps2dev](https://github.com/ps2dev) for the toolchain, ps2sdk and gsKit
-- [sd2psXtd](https://github.com/sd2psXtd/firmware) for the memory card firmware
-- [mmceman](https://github.com/ps2-mmce/mmceman) for the driver that talks to the card
-- [PCSX2](https://github.com/PCSX2/pcsx2), whose source code helped to understand the sound chip and the disc drive
+- [ps2dev](https://github.com/ps2dev): toolchain, ps2sdk and gsKit
+- [sd2psXtd](https://github.com/sd2psXtd/firmware): memory card firmware
+- [mmceman](https://github.com/ps2-mmce/mmceman): card driver
+- [PCSX2](https://github.com/PCSX2/pcsx2): its source code helped to understand the sound chip and disc drive
 
 TrackCard was developed with AI assistance: most of the code was written by Claude
 (Anthropic). Idea, direction and tests on real hardware by classiphil.
 
-## Licenses
+## License
 
-Own code: MIT (`LICENSE`). Third-party texts are in `LICENSES`: the patch for
-sd2psXtd is a derivative of that project and is under GPL-3.0, mmceman is MIT,
-ps2sdk and gsKit are Academic Free License 2.0, the Montserrat font is SIL OFL 1.1.
-If you publish a modified firmware UF2, publish its source as well (GPL). Texts named
-`firmware-*` belong to components inside that UF2, `newlib.txt` to the C library.
+TrackCard's own code is under the [MIT License](LICENSE). The patch for sd2psXtd and the
+modified card firmware are under GPL-3.0. Their source is the upstream tag `1.5.2` plus
+the patch in this repository. License texts of all components are in [`LICENSES`](LICENSES).
 
-This project contains no Sony code, no BIOS, no games and no music. It does not copy
-discs or bypass copy protection; it plays the audio CD in the drive.
-
-Not affiliated with Sony, BitFunx or the sd2psXtd project. "PlayStation" is a
-trademark of Sony Interactive Entertainment.
+This project contains no Sony code, no BIOS, no games and no music. It does not copy discs
+or bypass copy protection. It is not affiliated with Sony, BitFunx or the sd2psXtd project.
+"PlayStation" is a trademark of Sony Interactive Entertainment.
