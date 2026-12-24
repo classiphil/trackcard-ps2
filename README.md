@@ -6,6 +6,8 @@ Version 0.9.0 beta · [Changelog](CHANGELOG.md) · [Deutsche Anleitung](README.d
 
 **[Download TrackCard 0.9.0 beta](https://github.com/classiphil/trackcard-ps2/releases/tag/v0.9.0-beta)**
 
+![Photo: TrackCard running on a PlayStation 2, the memory card shows track 7 and the time left on the CD](docs/trackcard_on_ps2.jpg)
+
 ![Card display (rendered on a PC)](docs/card_display.png)
 
 Put a PSxMemCard Gen2 in the slot, insert a CD, and leave the TV off. The optical
