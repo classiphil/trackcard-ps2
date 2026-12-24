@@ -54,7 +54,7 @@ Einstellungen werden nicht gespeichert.
 ## Kartendisplay
 
 Die PSxMemCard Gen2 braucht eine angepasste Version der Firmware sd2psXtd 1.5.2. Sie liegt
-als `sd2psx_1.5.2-text.uf2` im Release-Paket und wird wie jedes andere sd2psXtd-Update eingespielt.
+als `sd2psx_1.5.2-text.uf2` im Release-Paket und wird wie jedes andere sd2psXtd-Update eingespielt. Der Quellcode liegt im [Firmware-Fork](https://github.com/classiphil/sd2psXtd-trackcard/tree/trackcard-text).
 
 > **Flashen auf eigene Gefahr.** Die Datei ist nur für die PSxMemCard Gen2 gedacht. Sichere
 > vorher deine Spielstände und hebe die originale Firmware vom
