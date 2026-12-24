@@ -14,11 +14,13 @@ PSxMemCard Gen2 in den Schacht, CD einlegen, Fernseher auslassen. Der optische A
 bekommt sein Signal mit 44,1 kHz direkt vom CD-Chip, ohne Umweg über den
 48-kHz-Mischer des Soundchips.
 
+**Wichtig:** Die Anzeige auf der Karte funktioniert nur mit einer angepassten Karten-Firmware, die im Download enthalten ist. Siehe [Kartendisplay](#kartendisplay).
+
 ![Bild am Fernseher (am PC gerendert)](docs/screen_de.png)
 
 ## Funktionen
 
-- Titelnummer und Zeit auf der Speicherkarte, umschaltbar zwischen Titelzeit, Rest des Titels und Rest der CD
+- Titelnummer und Zeit auf der Speicherkarte (benötigt die mitgelieferte Karten-Firmware), umschaltbar zwischen Titelzeit, Rest des Titels und Rest der CD
 - Direkter optischer Ausgang mit 44,1 kHz, ohne Umrechnung
 - Zusätzlich Analogton, auf 48 kHz umgerechnet
 - Keine Lücken zwischen den Titeln
@@ -34,7 +36,7 @@ Voraussetzung ist eine PS2, die Homebrew startet, zum Beispiel mit FreeMcBoot un
 1. Release-Paket herunterladen und `TRACKCARD.ELF` auf einen USB-Stick kopieren.
 2. In den Systemeinstellungen der Konsole den optischen Digitalausgang einschalten.
 3. `TRACKCARD.ELF` starten und eine Audio-CD einlegen. Die Wiedergabe beginnt von selbst.
-4. Für das Kartendisplay die Karten-Firmware einspielen, siehe unten.
+4. Für das Kartendisplay die mitgelieferte Karten-Firmware auf die PSxMemCard Gen2 flashen, siehe [Kartendisplay](#kartendisplay).
 
 ## Bedienung
 
