@@ -14,5 +14,4 @@ First public version.
 Known limits
 
 - Tested on one console only (SCPH-50004, GH-023) with one card (PSxMemCard Gen2)
-- Analog output not yet confirmed on real hardware
 - Settings are not saved

@@ -66,7 +66,7 @@ Ein paar Sekunden nach dem Beenden von TrackCard zeigt die Karte wieder ihr norm
 
 | Konsole | Platine | Karte | Optik | Analog |
 |---|---|---|---|---|
-| SCPH-50004 | GH-023 (V9) | PSxMemCard Gen2 | läuft | noch nicht bestätigt |
+| SCPH-50004 | GH-023 (V9) | PSxMemCard Gen2 | läuft | läuft |
 
 TrackCard ist eine Beta und lief bisher nur auf dieser einen Konsole. Andere Modelle können
 innen anders verschaltet sein. Wenn du eines ausprobierst, eröffne bitte ein Issue mit

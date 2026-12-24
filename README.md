@@ -66,7 +66,7 @@ The card shows its normal picture again a few seconds after TrackCard ends.
 
 | Console | Board | Card | Optical | Analog |
 |---|---|---|---|---|
-| SCPH-50004 | GH-023 (V9) | PSxMemCard Gen2 | works | not confirmed yet |
+| SCPH-50004 | GH-023 (V9) | PSxMemCard Gen2 | works | works |
 
 This is a beta, and it has only been tried on this one console. Other models may be wired
 differently inside. If you try one, please open an issue with your model, board, DAC and
