@@ -14,11 +14,13 @@ Put a PSxMemCard Gen2 in the slot, insert a CD, and leave the TV off. The optica
 output gets its signal straight from the CD chip at 44.1 kHz, without passing through
 the sound chip's 48 kHz mixer.
 
+**Important:** The card display only works with a modified card firmware, which is included in the download. See [Card display](#card-display).
+
 ![TV screen (rendered on a PC)](docs/screen.png)
 
 ## Features
 
-- Track number and time on the memory card, switchable between track time, track left and CD left
+- Track number and time on the memory card (needs the included card firmware), switchable between track time, track left and CD left
 - Direct 44.1 kHz optical output, no resampling
 - Analog output as an extra, converted to 48 kHz
 - No gaps between tracks
@@ -34,7 +36,7 @@ You need a PS2 that can run homebrew, for example with FreeMcBoot and uLaunchELF
 1. Download the release package and copy `TRACKCARD.ELF` to a USB stick.
 2. In the console's system settings, turn on the optical digital output.
 3. Start `TRACKCARD.ELF` and insert an audio CD. Playback starts by itself.
-4. For the card display, install the card firmware as described below.
+4. For the card display, flash the included card firmware to your PSxMemCard Gen2, see [Card display](#card-display).
 
 ## Controls
 
