@@ -2,203 +2,203 @@
 #include <string.h>
 
 player_t P;
-static unsigned int seq, t_ziel, t_laden, t_pause;
-static unsigned int t_wdh;
-static int bis_jetzt;
-static int warten; /* Sprung vorgemerkt, wird nach kurzer Tastenruhe ausgefuehrt */
+static unsigned int seq, t_jump, t_load, t_pause;
+static unsigned int t_repeat;
+static int current_end;
+static int jump_pending; /* jump requested, done after a short pause in key presses */
 
 static int bcd(int v) { return (v >> 4) * 10 + (v & 15); }
 static int msf(const unsigned char *p) { return (bcd(p[0]) * 60 + bcd(p[1])) * 75 + bcd(p[2]) - 150; }
 
-int toc_lesen(const unsigned char *toc, titel_t *t)
+int toc_parse(const unsigned char *toc, track_t *t)
 {
-    int erster = bcd(toc[7]), letzter = bcd(toc[17]), aus = msf(toc + 27), i, n = 0;
-    int zahl = letzter - erster + 1;
-    if (erster < 1 || letzter > 99 || zahl < 1 || aus <= 0)
+    int first = bcd(toc[7]), last = bcd(toc[17]), leadout = msf(toc + 27), i, n = 0;
+    int n_tracks = last - first + 1;
+    if (first < 1 || last > 99 || n_tracks < 1 || leadout <= 0)
         return 0;
-    for (i = 0; i < zahl; i++) {
+    for (i = 0; i < n_tracks; i++) {
         const unsigned char *e = toc + 30 + 10 * i;
-        int start = msf(e + 7), ende = i + 1 < zahl ? msf(e + 17) : aus;
+        int start = msf(e + 7), end = i + 1 < n_tracks ? msf(e + 17) : leadout;
         if (e[0] & 0x40)
-            continue; /* Datentitel */
-        if (i + 1 < zahl && (e[10] & 0x40) && i + 2 == zahl && ende - start > 11400)
-            ende -= 11400; /* CD-Extra: Luecke zur Datensitzung */
-        if (ende <= start || start < 0)
+            continue; /* data track */
+        if (i + 1 < n_tracks && (e[10] & 0x40) && i + 2 == n_tracks && end - start > 11400)
+            end -= 11400; /* CD Extra: gap before the data session */
+        if (end <= start || start < 0)
             continue;
-        t[n].nr = erster + i;
+        t[n].number = first + i;
         t[n].start = start;
-        t[n].ende = ende;
+        t[n].end = end;
         n++;
     }
     return n;
 }
 
-/* Ende des zusammenhaengenden Audiobereichs ab Titel i */
-static int bereich(int i)
+/* End of the continuous audio range starting at track i */
+static int range_end(int i)
 {
-    if (P.wdh == W_EINER)
-        return P.t[i].ende;
-    while (i + 1 < P.anzahl && P.t[i + 1].start == P.t[i].ende)
+    if (P.repeat == R_ONE)
+        return P.t[i].end;
+    while (i + 1 < P.count && P.t[i + 1].start == P.t[i].end)
         i++;
-    return P.t[i].ende;
+    return P.t[i].end;
 }
 
-static void titel_aus_pos(void)
+static void track_from_pos(void)
 {
     int i;
-    for (i = 0; i < P.anzahl; i++)
-        if (P.pos < P.t[i].ende)
+    for (i = 0; i < P.count; i++)
+        if (P.pos < P.t[i].end)
             break;
-    P.akt = i < P.anzahl ? i : P.anzahl - 1;
+    P.cur = i < P.count ? i : P.count - 1;
 }
 
-static void spiele(int pos)
+static void play_from(int pos)
 {
-    int vor;
+    int preroll;
     P.pos = pos;
-    titel_aus_pos();
-    /* 40 ms Vorlauf (stumm), aber nie in einen Datentitel hinein */
-    vor = pos - 3 >= P.t[P.akt].start || (P.akt > 0 && P.t[P.akt - 1].ende == P.t[P.akt].start) ? 3 : 0;
-    seq = hw_play(pos, bereich(P.akt), vor);
-    bis_jetzt = bereich(P.akt);
-    P.zustand = Z_SPIELT;
-    P.fehler = 0;
-    warten = 0;
+    track_from_pos();
+    /* 40 ms lead-in (muted), but never into a data track */
+    preroll = pos - 3 >= P.t[P.cur].start || (P.cur > 0 && P.t[P.cur - 1].end == P.t[P.cur].start) ? 3 : 0;
+    seq = hw_play(pos, range_end(P.cur), preroll);
+    current_end = range_end(P.cur);
+    P.state = ST_PLAYING;
+    P.error = 0;
+    jump_pending = 0;
 }
 
-static void gehe(int pos, unsigned int ms)
+static void go_to(int pos, unsigned int ms)
 {
     P.pos = pos;
-    titel_aus_pos();
-    if (P.zustand == Z_SPIELT) {
-        warten = 1;
-        t_ziel = ms + 350;
+    track_from_pos();
+    if (P.state == ST_PLAYING) {
+        jump_pending = 1;
+        t_jump = ms + 350;
     }
 }
 
-static void stopp(void)
+static void stop_playback(void)
 {
     seq = hw_stop();
-    P.zustand = Z_STOPP;
-    P.akt = 0;
-    P.pos = P.anzahl ? P.t[0].start : 0;
-    warten = 0;
+    P.state = ST_STOPPED;
+    P.cur = 0;
+    P.pos = P.count ? P.t[0].start : 0;
+    jump_pending = 0;
 }
 
-static int cdda(unsigned int typ) { return typ == 0xFD || typ == 0x11 || typ == 0x13; }
+static int cdda(unsigned int type) { return type == 0xFD || type == 0x11 || type == 0x13; }
 
-void player_schritt(int k, const cdo_status_t *s, unsigned int ms)
+void player_step(int k, const cdo_status_t *s, unsigned int ms)
 {
     static unsigned char toc[2128] __attribute__((aligned(64)));
 
-    /* Disc weg oder gewechselt? */
-    if (P.zustand >= Z_FALSCH && (s->typ < 0x10 || (P.zustand >= Z_STOPP && !cdda(s->typ)))) {
-        if (P.zustand >= Z_STOPP)
+    /* Disc removed or changed? */
+    if (P.state >= ST_NOT_AUDIO && (s->type < 0x10 || (P.state >= ST_STOPPED && !cdda(s->type)))) {
+        if (P.state >= ST_STOPPED)
             seq = hw_pause();
-        P.zustand = Z_LEER;
-        P.anzahl = 0;
-        warten = 0;
+        P.state = ST_EMPTY;
+        P.count = 0;
+        jump_pending = 0;
     }
-    if (P.zustand == Z_LEER && s->typ != 0) {
-        P.zustand = Z_LADEN;
-        t_laden = ms + 500;
+    if (P.state == ST_EMPTY && s->type != 0) {
+        P.state = ST_LOADING;
+        t_load = ms + 500;
     }
-    if (P.zustand == Z_LADEN) {
-        if (s->typ == 0) {
-            P.zustand = Z_LEER;
-        } else if (s->typ >= 0x10 && !cdda(s->typ)) {
-            P.zustand = Z_FALSCH;
-        } else if (cdda(s->typ) && (int)(ms - t_laden) >= 0) {
+    if (P.state == ST_LOADING) {
+        if (s->type == 0) {
+            P.state = ST_EMPTY;
+        } else if (s->type >= 0x10 && !cdda(s->type)) {
+            P.state = ST_NOT_AUDIO;
+        } else if (cdda(s->type) && (int)(ms - t_load) >= 0) {
             memset(toc, 0, sizeof(toc));
-            P.anzahl = hw_toc(toc) ? toc_lesen(toc, P.t) : 0;
-            if (P.anzahl)
-                spiele(P.t[0].start); /* wie ein Autoradio: gleich losspielen */
+            P.count = hw_toc(toc) ? toc_parse(toc, P.t) : 0;
+            if (P.count)
+                play_from(P.t[0].start); /* like a car stereo: start right away */
             else
-                t_laden = ms + 1000;
+                t_load = ms + 1000;
         }
         return;
     }
-    if (P.zustand < Z_STOPP) {
+    if (P.state < ST_STOPPED) {
         return;
     }
 
-    if (P.zeige_wdh && (int)(ms - t_wdh) >= 0)
-        P.zeige_wdh = 0;
+    if (P.show_repeat && (int)(ms - t_repeat) >= 0)
+        P.show_repeat = 0;
 
-    /* Position und Ende */
-    if (P.zustand == Z_SPIELT && !warten && s->seq == seq) {
+    /* Position and end */
+    if (P.state == ST_PLAYING && !jump_pending && s->seq == seq) {
         P.pos = s->lbn;
-        titel_aus_pos();
-        if (!s->aktiv && s->fertig) {
-            int aus_fehler = s->fertig == 2;
-            if (aus_fehler) {
-                stopp();
-                P.fehler = 1;
-            } else if (P.wdh == W_EINER) {
-                /* P.pos steht genau auf dem Ende: das gehoert zum Folgetitel */
+        track_from_pos();
+        if (!s->active && s->finished) {
+            int by_error = s->finished == 2;
+            if (by_error) {
+                stop_playback();
+                P.error = 1;
+            } else if (P.repeat == R_ONE) {
+                /* P.pos is exactly at the end, which already belongs to the next track */
                 int i;
-                for (i = 0; i < P.anzahl && P.t[i].ende != P.pos; i++) {}
-                spiele(P.t[i < P.anzahl ? i : P.akt].start);
-            } else if (P.pos < P.t[P.anzahl - 1].start) {
-                spiele(P.t[P.akt].start); /* hinter einem Datentitel weiter */
-            } else if (P.wdh == W_ALLE) {
-                spiele(P.t[0].start);
+                for (i = 0; i < P.count && P.t[i].end != P.pos; i++) {}
+                play_from(P.t[i < P.count ? i : P.cur].start);
+            } else if (P.pos < P.t[P.count - 1].start) {
+                play_from(P.t[P.cur].start); /* continue after a data track */
+            } else if (P.repeat == R_ALL) {
+                play_from(P.t[0].start);
             } else {
-                stopp();
+                stop_playback();
             }
         }
     }
 
-    if (k & T_WDH) {
-        P.wdh = (P.wdh + 1) % 3;
-        P.zeige_wdh = 1;
-        t_wdh = ms + 1500;
-        if (P.zustand == Z_SPIELT && !warten && bereich(P.akt) != bis_jetzt)
-            spiele(P.pos); /* nur wenn sich der Endpunkt wirklich aendert */
+    if (k & T_REPEAT) {
+        P.repeat = (P.repeat + 1) % 3;
+        P.show_repeat = 1;
+        t_repeat = ms + 1500;
+        if (P.state == ST_PLAYING && !jump_pending && range_end(P.cur) != current_end)
+            play_from(P.pos); /* only if the end point really changes */
     }
-    if (k & T_VOR) {
-        if (P.akt + 1 < P.anzahl)
-            gehe(P.t[P.akt + 1].start, ms);
-        else if (P.wdh == W_ALLE)
-            gehe(P.t[0].start, ms);
+    if (k & T_NEXT) {
+        if (P.cur + 1 < P.count)
+            go_to(P.t[P.cur + 1].start, ms);
+        else if (P.repeat == R_ALL)
+            go_to(P.t[0].start, ms);
     }
-    if (k & T_ZURUECK) {
-        if (P.pos - P.t[P.akt].start > 3 * 75 || P.akt == 0)
-            gehe(P.t[P.akt].start, ms);
+    if (k & T_PREV) {
+        if (P.pos - P.t[P.cur].start > 3 * 75 || P.cur == 0)
+            go_to(P.t[P.cur].start, ms);
         else
-            gehe(P.t[P.akt - 1].start, ms);
+            go_to(P.t[P.cur - 1].start, ms);
     }
-    if (k & T_VOR10) {
+    if (k & T_FWD10) {
         int z = P.pos + 750;
-        if (z < P.t[P.akt].ende)
-            gehe(z, ms);
-        else if (P.akt + 1 < P.anzahl)
-            gehe(P.t[P.akt + 1].start, ms);
+        if (z < P.t[P.cur].end)
+            go_to(z, ms);
+        else if (P.cur + 1 < P.count)
+            go_to(P.t[P.cur + 1].start, ms);
     }
-    if (k & T_ZUR10) {
+    if (k & T_BACK10) {
         int z = P.pos - 750;
-        gehe(z > P.t[P.akt].start ? z : P.t[P.akt].start, ms);
+        go_to(z > P.t[P.cur].start ? z : P.t[P.cur].start, ms);
     }
     if (k & T_STOP)
-        stopp();
+        stop_playback();
     if (k & T_PLAY) {
-        if (P.zustand == Z_SPIELT) {
+        if (P.state == ST_PLAYING) {
             seq = hw_pause();
-            P.zustand = Z_PAUSE;
-            warten = 0;
+            P.state = ST_PAUSED;
+            jump_pending = 0;
             t_pause = ms;
-        } else if (P.zustand == Z_PAUSE) {
-            /* 1/3 s zurueck: der DAC braucht einen Moment zum Einrasten */
+        } else if (P.state == ST_PAUSED) {
+            /* 1/3 s back: the DAC needs a moment to lock */
             int z = P.pos - 25;
-            spiele(z > P.t[P.akt].start ? z : P.t[P.akt].start);
+            play_from(z > P.t[P.cur].start ? z : P.t[P.cur].start);
         } else {
-            spiele(P.pos);
+            play_from(P.pos);
         }
     }
-    if (warten && (int)(ms - t_ziel) >= 0)
-        spiele(P.pos);
-    /* Nach drei Minuten Pause den Motor abstellen, die Stelle bleibt gemerkt */
-    if (P.zustand == Z_PAUSE && t_pause && ms - t_pause > 180000) {
+    if (jump_pending && (int)(ms - t_jump) >= 0)
+        play_from(P.pos);
+    /* Stop the motor after three minutes of pause, the position is kept */
+    if (P.state == ST_PAUSED && t_pause && ms - t_pause > 180000) {
         hw_stop();
         t_pause = 0;
     }

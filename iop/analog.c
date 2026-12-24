@@ -1,104 +1,104 @@
 #include "analog.h"
 #include "filter.h"
 
-#define SEKTOR 588
-#define VORLAUF_BLOECKE 13
-#define ERSTFUELLUNG 2588 /* Eingangswerte fuer die ersten 11 Bloecke */
-#define BAND (3 * SEKTOR / 2)
+#define SECTOR 588
+#define LEAD_BLOCKS 13
+#define INITIAL_FILL 2588 /* input samples for the first 11 blocks */
+#define DEADBAND (3 * SECTOR / 2)
 
-void ana_neu(ana_t *z)
+void ana_reset(ana_t *z)
 {
-    static unsigned int start = 10 * SEKTOR;
-    if (z->bereit == 2 && start < 40 * SEKTOR) /* nach Aussetzer: mehr Vorrat */
-        start += 6 * SEKTOR;
+    static unsigned int start = 10 * SECTOR;
+    if (z->ready == 2 && start < 40 * SECTOR) /* after a dropout: keep more in reserve */
+        start += 6 * SECTOR;
     z->start = start;
     z->phase = 0;
-    z->mittel = 0;
-    z->korr = 0;
-    z->laeuft = 0;
-    z->bereit = 0;
+    z->average = 0;
+    z->trim = 0;
+    z->running = 0;
+    z->ready = 0;
 }
 
-static inline short grenze(int v)
+static inline short clamp16(int v)
 {
     v >>= 14;
     return v > 32767 ? 32767 : v < -32768 ? -32768 : v;
 }
 
-/* Ein Wort im Ring = links (unten) und rechts (oben): spart Speicherzugriffe */
-static void block(ana_t *z, short *aus, const unsigned int *ring, unsigned int laenge)
+/* One word in the ring = left (low) and right (high): saves memory accesses */
+static void block(ana_t *z, short *dst, const unsigned int *ring, unsigned int length)
 {
-    unsigned int i = z->rp % laenge, phase = z->phase, n, rand[16], k;
+    unsigned int i = z->rp % length, phase = z->phase, n, wrap[16], k;
     for (n = 0; n < 256; n++) {
         const unsigned int *e = ring + i;
         const short *c = filter[phase];
         int l = 0, r = 0;
-        if (i + 8 > laenge) { /* ueber das Ringende hinweg */
+        if (i + 8 > length) { /* across the end of the ring */
             for (k = 0; k < 8; k++)
-                rand[k] = ring[(i + k) % laenge];
-            e = rand;
+                wrap[k] = ring[(i + k) % length];
+            e = wrap;
         }
 #define T(k) { int w = e[k], f = c[k]; l += (short)w * f; r += (w >> 16) * f; }
         T(0) T(1) T(2) T(3) T(4) T(5) T(6) T(7)
-        aus[n] = grenze(l);
-        aus[n + 256] = grenze(r);
-        phase += F_SCHRITT;
+        dst[n] = clamp16(l);
+        dst[n + 256] = clamp16(r);
+        phase += F_STEP;
         if ((n & 15) == 0)
-            phase += z->korr;
-        if (phase >= F_PHASEN) {
-            phase -= F_PHASEN;
+            phase += z->trim;
+        if (phase >= F_PHASES) {
+            phase -= F_PHASES;
             z->rp++;
-            if (++i == laenge)
+            if (++i == length)
                 i = 0;
         }
     }
     z->phase = phase;
 }
 
-int ana_fuellen(ana_t *z, short aus[][512], const unsigned int *ring, unsigned int laenge,
-                unsigned int (*da)(void), int (*spielt)(void))
+int ana_fill(ana_t *z, short dst[][512], const unsigned int *ring, unsigned int length,
+                unsigned int (*available)(void), int (*play_block)(void))
 {
-    int abstand, ziel;
-    if (!z->bereit) {
-        z->bereit = 1;
+    int distance, target;
+    if (!z->ready) {
+        z->ready = 1;
     }
-    if (!z->laeuft) {
-        if ((int)(da() - z->rp) < (int)z->start)
+    if (!z->running) {
+        if ((int)(available() - z->rp) < (int)z->start)
             return 0;
-        z->w = (spielt() + 2) % ANA_BLOECKE;
-        z->mittel = (z->start - ERSTFUELLUNG) * 16;
-        z->laeuft = 1;
+        z->w = (play_block() + 2) % ANA_BLOCKS;
+        z->average = (z->start - INITIAL_FILL) * 16;
+        z->running = 1;
     }
-    ziel = z->start - ERSTFUELLUNG;
+    target = z->start - INITIAL_FILL;
     for (;;) {
-        int vorrat = da() - z->rp, k;
-        abstand = (z->w - spielt()) & (ANA_BLOECKE - 1);
-        if (abstand < 1 || abstand > VORLAUF_BLOECKE) { /* ueberholt */
-            for (k = 0; k < ANA_BLOECKE * 512; k++)
-                aus[0][k] = 0;
-            z->bereit = 2;
-            ana_neu(z);
-            z->bereit = 1;
+        int fill = available() - z->rp, k;
+        distance = (z->w - play_block()) & (ANA_BLOCKS - 1);
+        if (distance < 1 || distance > LEAD_BLOCKS) { /* playback caught up with us */
+            for (k = 0; k < ANA_BLOCKS * 512; k++)
+                dst[0][k] = 0;
+            z->ready = 2;
+            ana_reset(z);
+            z->ready = 1;
             return 1;
         }
-        if (abstand == VORLAUF_BLOECKE || vorrat < 260)
+        if (distance == LEAD_BLOCKS || fill < 260)
             return 0;
-        if (vorrat > ziel + ERSTFUELLUNG + 30 * SEKTOR) { /* weit zurueckgefallen */
-            z->rp += vorrat - ziel;
-            z->mittel = ziel * 16;
+        if (fill > target + INITIAL_FILL + 30 * SECTOR) { /* fallen far behind */
+            z->rp += fill - target;
+            z->average = target * 16;
             return 1;
         }
-        block(z, aus[z->w], ring, laenge);
-        z->w = (z->w + 1) & (ANA_BLOECKE - 1);
-        if (abstand < VORLAUF_BLOECKE - 2)
-            continue; /* waehrend des Auffuellens nicht mitteln */
-        /* Laufen CD und Soundchip nicht exakt gleich, das Tempo um 0,04 % aendern */
-        z->mittel += (vorrat * 16 - z->mittel) / 64;
-        if (z->mittel > (ziel + BAND) * 16)
-            z->korr = 1;
-        else if (z->mittel < (ziel - BAND) * 16)
-            z->korr = -1;
-        else if ((z->korr > 0 && z->mittel < ziel * 16) || (z->korr < 0 && z->mittel > ziel * 16))
-            z->korr = 0;
+        block(z, dst[z->w], ring, length);
+        z->w = (z->w + 1) & (ANA_BLOCKS - 1);
+        if (distance < LEAD_BLOCKS - 2)
+            continue; /* do not average while filling up */
+        /* If CD and sound chip do not run at exactly the same speed, change the tempo by 0.04 % */
+        z->average += (fill * 16 - z->average) / 64;
+        if (z->average > (target + DEADBAND) * 16)
+            z->trim = 1;
+        else if (z->average < (target - DEADBAND) * 16)
+            z->trim = -1;
+        else if ((z->trim > 0 && z->average < target * 16) || (z->trim < 0 && z->average > target * 16))
+            z->trim = 0;
     }
 }

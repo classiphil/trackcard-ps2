@@ -1,193 +1,193 @@
-/* Leselogik: haelt den CD-DSP in Echtzeit am Laufen. Die Tondaten gehen
- * direkt vom DSP auf die Optikbuchse, der Datenstrom hier speist nur den
- * Analogton (analog.c) und wird sonst verworfen.
- * Alle Hardwarezugriffe laufen ueber hw_*, damit die Logik am PC testbar ist. */
+/* Read logic: keeps the CD DSP running in real time. The audio goes straight from
+ * the DSP to the optical output, the data stream here only feeds the analog
+ * output (analog.c) and is otherwise discarded.
+ * All hardware access goes through hw_*, so the logic can be tested on a PC. */
 #include "engine.h"
 
 volatile cdo_status_t st;
-static volatile unsigned int soll_seq, soll_lbn, soll_ende, soll_was, soll_vor; /* was: 0 nichts, 1 play, 2 pause, 3 stop */
-unsigned int eng_blocksekt = 16;
+static volatile unsigned int want_seq, want_lbn, want_end, want_cmd, want_preroll; /* cmd: 0 nothing, 1 play, 2 pause, 3 stop */
+unsigned int eng_block_sectors = 16;
 
 #define CHUNK 16
-#define STILLSTAND_MS 9000
+#define STALL_MS 9000
 
-void eng_befehl(unsigned int was, unsigned int lbn, unsigned int ende, unsigned int vorlauf)
+void eng_command(unsigned int cmd, unsigned int lbn, unsigned int end, unsigned int lead_in)
 {
-    int s = hw_sperren();
-    soll_was = was;
-    soll_lbn = lbn;
-    soll_ende = ende;
-    soll_vor = vorlauf <= lbn ? vorlauf : 0;
-    soll_seq++;
-    st.seq = soll_seq;
-    st.aktiv = was == 1;
-    st.fertig = 0;
-    if (was == 1)
+    int s = hw_lock();
+    want_cmd = cmd;
+    want_lbn = lbn;
+    want_end = end;
+    want_preroll = lead_in <= lbn ? lead_in : 0;
+    want_seq++;
+    st.seq = want_seq;
+    st.active = cmd == 1;
+    st.finished = 0;
+    if (cmd == 1)
         st.lbn = lbn;
-    hw_entsperren(s);
+    hw_unlock(s);
 }
 
-static int bereit_warten(unsigned int ms)
+static int wait_ready(unsigned int ms)
 {
     unsigned int t;
     for (t = 0; t < ms; t += 2) {
-        if (hw_bereit())
+        if (hw_ready())
             return 1;
-        hw_warte_ms(2);
+        hw_wait_ms(2);
     }
-    return hw_bereit();
+    return hw_ready();
 }
 
-/* Beim Anhalten wiederholt der DSP seinen letzten Pufferinhalt endlos.
- * Deshalb: erst stumm, dann abbrechen; laut erst, wenn neue Daten laufen. */
-static void abbrechen(void)
+/* When stopped, the DSP repeats its last buffer forever.
+ * So mute first, then abort; unmute only once new data is running. */
+static void abort_read(void)
 {
-    hw_stumm(1);
-    if (!hw_bereit())
-        hw_abbruch();
+    hw_mute(1);
+    if (!hw_ready())
+        hw_abort();
     hw_dma_stop();
-    bereit_warten(4000);
+    wait_ready(4000);
 }
 
-/* Liest [lbn, ende) mit einem Befehl. 1 = Ende erreicht, 0 = neuer Auftrag,
- * -1 = Fehler/Stillstand (st.lbn zeigt, wie weit wir kamen) */
-static int lesen(unsigned int seq, unsigned int lbn, unsigned int ende, unsigned int chunk, unsigned int vor)
+/* Reads [lbn, end) with one command. 1 = end reached, 0 = new job,
+ * -1 = error or stall (st.lbn tells how far we got) */
+static int read_range(unsigned int seq, unsigned int lbn, unsigned int end, unsigned int chunk, unsigned int preroll)
 {
-    unsigned int rest, im_dma, laut = 0, still = 0, letzter = ~0u, t;
-    unsigned int ziel = lbn;
+    unsigned int remaining, im_dma, audible = 0, still = 0, last = ~0u, t;
+    unsigned int target = lbn;
 
-    hw_stumm(1);
-    lbn -= vor;
-    rest = ende - lbn;
-    if (!bereit_warten(8000)) {
-        abbrechen();
+    hw_mute(1);
+    lbn -= preroll;
+    remaining = end - lbn;
+    if (!wait_ready(8000)) {
+        abort_read();
         return -1;
     }
-    /* Erstes Stueck klein halten, damit wir den Musikbeginn sofort merken */
-    im_dma = vor + 1 < rest ? vor + 1 : rest;
-    hw_dma_start(im_dma, 1); /* beginnt am Anfang des Ringpuffers */
-    hw_lesen(lbn, rest);
-    /* Der Befehl braucht einen Moment, bis das Laufwerk "beschaeftigt" meldet */
-    for (t = 0; t < 40 && hw_bereit() && !hw_dma_fertig(); t++)
-        hw_warte_ms(1);
+    /* Keep the first piece short to notice the start of the music right away */
+    im_dma = preroll + 1 < remaining ? preroll + 1 : remaining;
+    hw_dma_start(im_dma, 1); /* starts at the beginning of the ring buffer */
+    hw_read(lbn, remaining);
+    /* It takes a moment until the drive reports "busy" */
+    for (t = 0; t < 40 && hw_ready() && !hw_dma_done(); t++)
+        hw_wait_ms(1);
 
     for (;;) {
-        unsigned int offen;
-        if (seq != soll_seq) {
-            abbrechen();
+        unsigned int pending;
+        if (seq != want_seq) {
+            abort_read();
             return 0;
         }
-        if (hw_dma_fertig()) {
+        if (hw_dma_done()) {
             lbn += im_dma;
-            rest -= im_dma;
-            if (lbn >= ziel)
+            remaining -= im_dma;
+            if (lbn >= target)
                 st.lbn = lbn;
-            if (!laut && rest) {
-                hw_stumm(0);
-                laut = 1;
+            if (!audible && remaining) {
+                hw_mute(0);
+                audible = 1;
             }
-            if (!rest) {
-                hw_stumm(1);
-                if (!bereit_warten(2000))
-                    abbrechen();
+            if (!remaining) {
+                hw_mute(1);
+                if (!wait_ready(2000))
+                    abort_read();
                 return 1;
             }
-            im_dma = rest < chunk ? rest : chunk;
-            if (im_dma > hw_dma_platz()) /* nicht ueber das Ringende hinaus */
-                im_dma = hw_dma_platz();
+            im_dma = remaining < chunk ? remaining : chunk;
+            if (im_dma > hw_dma_room()) /* not past the end of the ring */
+                im_dma = hw_dma_room();
             hw_dma_start(im_dma, 0);
             still = 0;
-            letzter = ~0u;
+            last = ~0u;
             continue;
         }
-        offen = hw_dma_rest();
-        if (offen <= im_dma)
-            st.lbn = lbn + (im_dma - offen) > ziel ? lbn + (im_dma - offen) : ziel;
-        if (offen != letzter) {
-            letzter = offen;
+        pending = hw_dma_left();
+        if (pending <= im_dma)
+            st.lbn = lbn + (im_dma - pending) > target ? lbn + (im_dma - pending) : target;
+        if (pending != last) {
+            last = pending;
             still = 0;
         }
-        if (hw_bereit()) {
-            /* Befehl vorzeitig zu Ende; dem DMA noch kurz Zeit geben */
-            hw_warte_ms(4);
-            if (hw_dma_fertig())
+        if (hw_ready()) {
+            /* Command ended early; give the DMA a little more time */
+            hw_wait_ms(4);
+            if (hw_dma_done())
                 continue;
-            hw_stumm(1);
-            st.fehler = hw_fehler();
+            hw_mute(1);
+            st.error = hw_error();
             hw_dma_stop();
             return -1;
         }
-        if (still > STILLSTAND_MS) {
-            st.fehler = 0x1FF;
-            abbrechen();
+        if (still > STALL_MS) {
+            st.error = 0x1FF;
+            abort_read();
             return -1;
         }
-        hw_warte_ms(2);
+        hw_wait_ms(2);
         still += 2;
     }
 }
 
-void eng_schritt(void)
+void eng_step(void)
 {
-    static unsigned int erledigt;
-    unsigned int seq, lbn, ende, was, vor, pleiten = 0;
-    int s = hw_sperren();
-    seq = soll_seq; lbn = soll_lbn; ende = soll_ende; was = soll_was; vor = soll_vor;
-    hw_entsperren(s);
+    static unsigned int done;
+    unsigned int seq, lbn, end, cmd, preroll, failures = 0;
+    int s = hw_lock();
+    seq = want_seq; lbn = want_lbn; end = want_end; cmd = want_cmd; preroll = want_preroll;
+    hw_unlock(s);
 
-    st.typ = hw_typ();
-    st.laufwerk = hw_laufwerk();
-    if (seq == erledigt) {
-        hw_warte_ms(5);
+    st.type = hw_type();
+    st.drive = hw_drive();
+    if (seq == done) {
+        hw_wait_ms(5);
         return;
     }
-    erledigt = seq;
-    if (was == 3 || was == 2) {
-        if (was == 3 && bereit_warten(4000))
-            hw_motor_aus();
+    done = seq;
+    if (cmd == 3 || cmd == 2) {
+        if (cmd == 3 && wait_ready(4000))
+            hw_motor_off();
         return;
     }
-    while (lbn < ende && seq == soll_seq) {
-        unsigned int bis = ende, start = lbn;
+    while (lbn < end && seq == want_seq) {
+        unsigned int to = end, start = lbn;
         int r;
-        if (st.modus && ende - lbn > eng_blocksekt)
-            bis = lbn + eng_blocksekt;
-        r = lesen(seq, lbn, bis, st.modus ? eng_blocksekt : CHUNK, vor);
-        vor = 0;
+        if (st.mode && end - lbn > eng_block_sectors)
+            to = lbn + eng_block_sectors;
+        r = read_range(seq, lbn, to, st.mode ? eng_block_sectors : CHUNK, preroll);
+        preroll = 0;
         if (r == 0)
             return;
-        if (seq != soll_seq)
+        if (seq != want_seq)
             return;
         lbn = st.lbn;
         if (r > 0) {
-            lbn = bis;
-            pleiten = 0;
+            lbn = to;
+            failures = 0;
             continue;
         }
-        st.neustarts++;
-        st.typ = hw_typ();
-        st.laufwerk = hw_laufwerk();
-        if (st.typ < 0x10) /* Disc weg: aufhoeren */
+        st.restarts++;
+        st.type = hw_type();
+        st.drive = hw_drive();
+        if (st.type < 0x10) /* disc removed: give up */
             break;
-        pleiten = lbn > start + 75 ? 1 : pleiten + 1;
-        if (pleiten == 3) {
-            /* Durchgehendes Lesen kommt gar nicht erst in Gang: Reservemodus.
-             * Nach echter Lesestelle dagegen eine Sekunde ueberspringen. */
-            if (!st.modus && lbn == start && st.fehler == 0x1FF)
-                st.modus = 1;
+        failures = lbn > start + 75 ? 1 : failures + 1;
+        if (failures == 3) {
+            /* Continuous reading does not even start: use the fallback mode.
+             * At a genuinely bad spot, skip one second instead. */
+            if (!st.mode && lbn == start && st.error == 0x1FF)
+                st.mode = 1;
             else
                 lbn += 75;
-        } else if (pleiten > 8) {
+        } else if (failures > 8) {
             break;
-        } else if (pleiten > 3) {
-            lbn += 75 * pleiten;
+        } else if (failures > 3) {
+            lbn += 75 * failures;
         }
-        hw_warte_ms(50);
+        hw_wait_ms(50);
     }
-    s = hw_sperren();
-    if (seq == soll_seq) {
-        st.aktiv = 0;
-        st.fertig = lbn >= ende ? 1 : 2;
+    s = hw_lock();
+    if (seq == want_seq) {
+        st.active = 0;
+        st.finished = lbn >= end ? 1 : 2;
     }
-    hw_entsperren(s);
+    hw_unlock(s);
 }

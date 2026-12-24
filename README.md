@@ -105,7 +105,7 @@ You need [ps2dev](https://github.com/ps2dev/ps2dev) with ps2sdk and gsKit.
 
     make            # builds TRACKCARD.ELF
     make test       # logic tests on a PC, gcc only
-    make vorschau   # renders the TV screens on a PC
+    make preview    # renders the TV screens on a PC
 
 | Folder | Content |
 |---|---|

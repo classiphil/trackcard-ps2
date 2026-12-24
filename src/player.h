@@ -1,22 +1,22 @@
 #ifndef PLAYER_H
 #define PLAYER_H
 #include "cdopt.h"
-enum { T_PLAY = 1, T_STOP = 2, T_VOR = 4, T_ZURUECK = 8, T_VOR10 = 16, T_ZUR10 = 32, T_WDH = 64 };
-enum { Z_LEER, Z_LADEN, Z_FALSCH, Z_STOPP, Z_SPIELT, Z_PAUSE };
-enum { W_AUS, W_ALLE, W_EINER };
-typedef struct { int nr, start, ende; } titel_t;
+enum { T_PLAY = 1, T_STOP = 2, T_NEXT = 4, T_PREV = 8, T_FWD10 = 16, T_BACK10 = 32, T_REPEAT = 64 };
+enum { ST_EMPTY, ST_LOADING, ST_NOT_AUDIO, ST_STOPPED, ST_PLAYING, ST_PAUSED };
+enum { R_OFF, R_ALL, R_ONE };
+typedef struct { int number, start, end; } track_t;
 typedef struct {
-    int zustand, anzahl, akt, wdh;
-    int pos;          /* Sektor */
-    titel_t t[99];
-    int zeige_wdh;    /* kurz nach dem Umschalten der Wiederholung */
-    int fehler;       /* 1 = Wiedergabe wegen Lesefehlern beendet */
+    int state, count, cur, repeat;
+    int pos;          /* sector */
+    track_t t[99];
+    int show_repeat;    /* just after changing the repeat mode */
+    int error;       /* 1 = playback stopped by read errors */
 } player_t;
 extern player_t P;
-int toc_lesen(const unsigned char *toc, titel_t *t);
-void player_schritt(int tasten, const cdo_status_t *s, unsigned int ms);
-/* vom Hauptprogramm bzw. Test bereitgestellt */
-unsigned int hw_play(int von, int bis, int vorlauf); /* -> seq */
+int toc_parse(const unsigned char *toc, track_t *t);
+void player_step(int keys, const cdo_status_t *s, unsigned int ms);
+/* provided by the main program or the test */
+unsigned int hw_play(int from, int to, int lead_in); /* -> seq */
 unsigned int hw_pause(void);
 unsigned int hw_stop(void);
 int hw_toc(unsigned char *toc); /* 1 = ok */

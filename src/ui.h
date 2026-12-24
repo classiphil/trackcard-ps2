@@ -3,21 +3,21 @@
 #include "player.h"
 enum { S_DE, S_EN };
 typedef struct {
-    int sprache, dunkel, gedimmt;
-    int karte;            /* 1 = Karte mit Textanzeige gefunden */
-    unsigned int ms;      /* laufende Zeit */
-    unsigned int hinweis_bis;
-    char hinweis[48];
-    int zeit;             /* 0 = Titelzeit, 1 = Rest Titel, 2 = Rest CD */
-    unsigned int zeit_bis; /* so lange zeigt die Karte, was gewaehlt wurde */
-    float winkel;
+    int language, dark, dimmed;
+    int card;            /* 1 = card with text display found */
+    unsigned int ms;      /* running clock */
+    unsigned int hint_until;
+    char hint[48];
+    int time_mode;             /* 0 = track time, 1 = track left, 2 = CD left */
+    unsigned int time_until; /* until then the card shows which time was selected */
+    float angle;
 } ui_t;
 extern ui_t UI;
-void ui_zeichnen(const cdo_status_t *s);
-void ui_zeit_weiter(void); /* naechste Zeitart */
-int ui_zeit_sekunden(int art);
-void ui_hinweis(const char *text);
-void ui_kartentext(char *ziel, int gross); /* Text fuer das Kartendisplay */
-const char *ui_wort(int de_en_index);
-enum { W_WDH_AUS, W_WDH_ALLE, W_WDH_EINS, W_LES_DURCH, W_LES_BLOCK, W_ANA_AN, W_ANA_AUS };
+void ui_draw(const cdo_status_t *s);
+void ui_next_time(void); /* next kind of time */
+int ui_time_seconds(int kind);
+void ui_hint(const char *text);
+void ui_card_text(char *target, int large); /* text for the card display */
+const char *ui_word(int index);
+enum { W_REPEAT_OFF, W_REPEAT_ALL, W_REPEAT_ONE, W_READ_CONTINUOUS, W_READ_BLOCKS, W_ANALOG_ON, W_ANALOG_OFF };
 #endif

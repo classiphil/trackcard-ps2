@@ -1,9 +1,9 @@
-# make            baut TRACKCARD.ELF (braucht ps2dev mit ps2sdk und gsKit)
-# make test       Pruefprogramme am PC (nur gcc)
-# make vorschau   Bilder der Oberflaeche am PC
+# make            builds TRACKCARD.ELF (needs ps2dev with ps2sdk and gsKit)
+# make test       logic tests on a PC (gcc only)
+# make preview    renders the TV screens on a PC
 EE_BIN = TRACKCARD.ELF
 IRX = iomanX fileXio sio2man padman libsd mmceman cdopt
-OBJ = main.o player.o texte.o ui.o assets.o draw_ps2.o
+OBJ = main.o player.o strings.o ui.o assets.o draw_ps2.o
 EE_OBJS = $(OBJ:%=src/%) $(IRX:%=src/%_irx.o)
 EE_INCS = -Isrc -I$(PS2DEV)/gsKit/include
 EE_LDFLAGS = -L$(PS2DEV)/gsKit/lib
@@ -12,18 +12,18 @@ MMCEMAN_IRX ?= iop/mmceman.irx
 HOSTCC ?= gcc
 HF = -O1 -Isrc -Iiop -Wall -Wno-misleading-indentation -Wno-unused-variable
 
-ifneq ($(filter test vorschau,$(MAKECMDGOALS)),)
+ifneq ($(filter test preview,$(MAKECMDGOALS)),)
 test:
 	mkdir -p build
-	$(HOSTCC) $(HF) test/t_player.c src/player.c src/texte.c -o build/t_player
+	$(HOSTCC) $(HF) test/t_player.c src/player.c src/strings.c -o build/t_player
 	$(HOSTCC) $(HF) test/t_engine.c iop/engine.c -o build/t_engine
 	$(HOSTCC) $(HF) test/t_analog.c iop/analog.c -lm -o build/t_analog
 	build/t_player && build/t_engine && build/t_analog
-vorschau:
+preview:
 	mkdir -p build
-	$(HOSTCC) $(HF) test/draw_pc.c src/ui.c src/texte.c src/player.c src/assets.c -lm -o build/vorschau
-	cd build && ./vorschau
-.PHONY: test vorschau
+	$(HOSTCC) $(HF) test/draw_pc.c src/ui.c src/strings.c src/player.c src/assets.c -lm -o build/preview
+	cd build && ./preview
+.PHONY: test preview
 else
 all: $(EE_BIN)
 
