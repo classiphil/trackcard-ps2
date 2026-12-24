@@ -1,0 +1,54 @@
+name: English source
+on:
+  push:
+    paths: [.github/workflows/english.yml]
+permissions:
+  contents: write
+jobs:
+  english:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      T: v0.9.0-beta
+      Z: TrackCard-0.9.0-beta
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -e
+          S=$PWD
+          W=$RUNNER_TEMP/w
+          mkdir -p $W/in $W/src $W/rel
+          gh release download $T -D $W/in
+          cd $W/in
+          for f in *.zip; do
+            case $(sha256sum "$f" | cut -d' ' -f1) in
+              610a6d45051236ff618731ec329d17dcfd505ce32c020190004c61d01f34eb92) SRC=$f ;;
+              23456cc1582c9f93dd994395f80c9461aec58b317111613cc6d3f6142bbe4ed7) REL=$f ;;
+            esac
+          done
+          test -n "$SRC"
+          test -n "$REL"
+          unzip -q "$SRC" -d $W/src
+          unzip -q "$REL" -d $W/rel
+          cd $S
+          rsync -a --delete --exclude=/.git --exclude=/.github --exclude='/README*.md' --exclude=/CHANGELOG.md --exclude=/docs $W/src/trackcard-ps2/ ./
+          sed -i 's/make vorschau  /make preview   /' README.md README.de.md
+          make test
+          git status --short
+          git config user.name classiphil
+          git config user.email 33354581+classiphil@users.noreply.github.com
+          rm -rf build
+          git add -A
+          git commit -qm "Translate source code and comments to English"
+          git push
+          cp README.md README.de.md CHANGELOG.md $W/rel/$Z/
+          cp docs/* $W/rel/$Z/docs/
+          cd $W/rel
+          zip -qr $Z.zip $Z
+          unzip -tq $Z.zip
+          gh release upload $T $Z.zip --clobber
+          for f in "$SRC" "$REL"; do
+            if [ "$f" != "$Z.zip" ]; then gh release delete-asset $T "$f" -y; fi
+          done
+          gh release view $T --json assets -q '.assets[].name'
