@@ -1,0 +1,7 @@
+*.o
+*.elf
+*.ELF
+src/*_irx.c
+iop/obj/
+iop/cdopt.irx
+build/
