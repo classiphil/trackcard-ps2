@@ -1,0 +1,23 @@
+name: Entpacken
+on:
+  push:
+    paths: [.github/workflows/entpacken.yml]
+permissions:
+  contents: write
+jobs:
+  entpacken:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -e
+          echo "1392359ae11e9c7c1ee6d22efe28147bca1f10f537a4ba8c61e40b0c896fb747  trackcard-ps2.zip" | sha256sum -c
+          unzip -q trackcard-ps2.zip -d "$RUNNER_TEMP"
+          git rm -rq -- . ':!.github'
+          cp -a "$RUNNER_TEMP/trackcard-ps2/." .
+          git add -Af
+          git config user.name classiphil
+          git config user.email 33354581+classiphil@users.noreply.github.com
+          git commit -qm "TrackCard 0.9.0 beta"
+          git push
+          git ls-files | wc -l
