@@ -54,7 +54,7 @@ Settings are not saved.
 ## Card display
 
 The PSxMemCard Gen2 needs a modified version of the sd2psXtd 1.5.2 firmware. It is in
-the release package as `sd2psx_1.5.2-text.uf2`. Install it like any other sd2psXtd update.
+the release package as `sd2psx_1.5.2-text.uf2`. Install it like any other sd2psXtd update. Its source is in the [firmware fork](https://github.com/classiphil/sd2psXtd-trackcard/tree/trackcard-text).
 
 > **Flash at your own risk.** This file is only for the PSxMemCard Gen2. Back up your
 > saves and keep the original firmware from the
