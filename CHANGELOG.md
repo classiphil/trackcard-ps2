@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.1 beta – 2026-12-25
+
+- TrackCard logo next to the name, and as a large picture until an audio CD plays
+- New screenshots, logo files and a preview image for GitHub
+- No changes to playback or to the memory card firmware
+
 ## 0.9.0 beta – 2026-12-24
 
 First public version.
@@ -8,7 +14,6 @@ First public version.
 - Track and time on the PSxMemCard Gen2 display (modified sd2psXtd 1.5.2)
 - Selectable time: track time, track left, CD left
 - Graphical interface in German and English, PAL and NTSC
-- TrackCard logo on the start screen and in the header (added 2026-12-25)
 - Digital silence on track changes, seeking and pause
 - Analog output converted to 48 kHz, can be switched off
 

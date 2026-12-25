@@ -9,9 +9,9 @@
 
 **An audio CD player for the PlayStation 2 that shows track and time on your memory card's display.**
 
-Version 0.9.0 beta · [Changelog](CHANGELOG.md) · [Deutsche Anleitung](README.de.md)
+Version 0.9.1 beta · [Changelog](CHANGELOG.md) · [Deutsche Anleitung](README.de.md)
 
-**[Download TrackCard 0.9.0 beta](https://github.com/classiphil/trackcard-ps2/releases/tag/v0.9.0-beta)**
+**[Download TrackCard 0.9.1 beta](https://github.com/classiphil/trackcard-ps2/releases/tag/v0.9.1-beta)**
 
 ![Photo: TrackCard running on a PlayStation 2, the memory card shows track 7 and the time left on the CD](docs/trackcard_on_ps2.jpg)
 

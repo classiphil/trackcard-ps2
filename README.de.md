@@ -9,9 +9,9 @@
 
 **Ein Audio-CD-Player für die PlayStation 2, der Titel und Zeit auf dem Display der Speicherkarte anzeigt.**
 
-Version 0.9.0 beta · [Änderungen](CHANGELOG.md) · [English](README.md)
+Version 0.9.1 beta · [Änderungen](CHANGELOG.md) · [English](README.md)
 
-**[TrackCard 0.9.0 beta herunterladen](https://github.com/classiphil/trackcard-ps2/releases/tag/v0.9.0-beta)**
+**[TrackCard 0.9.1 beta herunterladen](https://github.com/classiphil/trackcard-ps2/releases/tag/v0.9.1-beta)**
 
 ![Foto: TrackCard auf einer PlayStation 2, die Speicherkarte zeigt Titel 7 und die Restzeit der CD](docs/trackcard_on_ps2.jpg)
 
