@@ -40,7 +40,7 @@ the sound chip's 48 kHz mixer.
 
 ## Quick start
 
-You need a PS2 that can run homebrew, for example with FreeMcBoot and uLaunchELF.
+You need a PS2 that can run homebrew, for example with FreeMcBoot or Funtuna, and uLaunchELF or wLaunchELF.
 
 1. Download the release package and copy `TRACKCARD.ELF` to a USB stick.
 2. In the console's system settings, turn on the optical digital output.
@@ -83,8 +83,9 @@ The card shows its normal picture again a few seconds after TrackCard ends.
 | Console | Board | Card | Optical | Analog |
 |---|---|---|---|---|
 | SCPH-50004 | GH-023 (V9) | PSxMemCard Gen2 | works | works |
+| SCPH-90004 | unknown | PSxMemCard Gen2 | works | works |
 
-This is a beta, and it has only been tried on this one console. Other models may be wired
+This is a beta, tried on one fat and one slim console so far. The SCPH-90004 was started with Funtuna and wLaunchELF. Other models may be wired
 differently inside. If you try one, please open an issue with your model, board, DAC and
 what you hear.
 
