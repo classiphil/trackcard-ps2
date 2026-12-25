@@ -40,7 +40,7 @@ bekommt sein Signal mit 44,1 kHz direkt vom CD-Chip, ohne Umweg über den
 
 ## Schnellstart
 
-Voraussetzung ist eine PS2, die Homebrew startet, zum Beispiel mit FreeMcBoot und uLaunchELF.
+Voraussetzung ist eine PS2, die Homebrew startet, zum Beispiel mit FreeMcBoot oder Funtuna und uLaunchELF oder wLaunchELF.
 
 1. Release-Paket herunterladen und `TRACKCARD.ELF` auf einen USB-Stick kopieren.
 2. In den Systemeinstellungen der Konsole den optischen Digitalausgang einschalten.
@@ -83,8 +83,9 @@ Ein paar Sekunden nach dem Beenden von TrackCard zeigt die Karte wieder ihr norm
 | Konsole | Platine | Karte | Optik | Analog |
 |---|---|---|---|---|
 | SCPH-50004 | GH-023 (V9) | PSxMemCard Gen2 | läuft | läuft |
+| SCPH-90004 | unbekannt | PSxMemCard Gen2 | läuft | läuft |
 
-TrackCard ist eine Beta und lief bisher nur auf dieser einen Konsole. Andere Modelle können
+TrackCard ist eine Beta und lief bisher auf einer Fat und einer Slim. Die SCPH-90004 wurde mit Funtuna und wLaunchELF gestartet. Andere Modelle können
 innen anders verschaltet sein. Wenn du eines ausprobierst, eröffne bitte ein Issue mit
 Modell, Platine, DAC und dem, was du hörst.
 
