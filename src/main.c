@@ -16,6 +16,7 @@
 #include <string.h>
 #include <osd_config.h>
 #include <timer.h>
+#include "card.h"
 #include "draw_ps2.h"
 #include "ui.h"
 #include "version.h"
@@ -29,8 +30,7 @@ IRX(mmceman);
 IRX(libsd);
 IRX(cdopt);
 
-#define MMCE_CMD_PING     0x01
-#define MMCE_CMD_SET_TEXT 0x70
+#define MMCE_CMD_DISPLAY 0x70
 
 static char padbuf[256] __attribute__((aligned(64)));
 static union { cdo_status_t s; char room[128]; } u __attribute__((aligned(64)));
@@ -103,12 +103,34 @@ int hw_toc(unsigned char *toc)
     return sceCdGetError() == SCECdErNO;
 }
 
-static void card_text(const char *t)
+int card_packet(const unsigned char *arg, int len, unsigned char *reply)
 {
     static const char *dev[] = {"mmce0:", "mmce1:"};
+    static unsigned char out[136] __attribute__((aligned(64))), in[64] __attribute__((aligned(64)));
+    if (card < 0)
+        return -1;
+    memcpy(out, arg, len);
+    if (fileXioDevctl(dev[card], MMCE_CMD_DISPLAY, out, len, in, reply ? 4 : 0) != 0)
+        return -1;
+    if (reply)
+        memcpy(reply, in, 4);
+    return 0;
+}
+
+/* Looks for a card whose display we can control */
+static void card_find(void)
+{
+    for (card = 0; card < 2; card++)
+        if (card_probe())
+            return;
+    card = -1;
+}
+
+static void card_show(int all)
+{
     if (card < 0)
         return;
-    if (fileXioDevctl(dev[card], MMCE_CMD_SET_TEXT, (void *)t, strlen(t) + 1, NULL, 0) == 0)
+    if (card_send(all, 5) == 0)
         card_errors = 0;
     else if (++card_errors >= 5)
         card = -1; /* card removed: stop waiting for it */
@@ -125,8 +147,8 @@ static void draw_frame(void)
 
 int main(void)
 {
-    int ok = 1, i, r;
-    unsigned int t_text = 0, t_key, prev_ms;
+    int ok = 1, r;
+    unsigned int t_card = 0, t_all = 0, t_key, prev_ms;
     char old[40] = "", fresh[40];
 
     SifInitRpc(0);
@@ -159,9 +181,7 @@ int main(void)
     fileXioInit();
     padInit(0);
     padPortOpen(0, 0, padbuf);
-    for (i = 0; i < 2 && card < 0; i++)
-        if (fileXioDevctl(i ? "mmce1:" : "mmce0:", MMCE_CMD_PING, NULL, 0, NULL, 0) >= 0)
-            card = i;
+    card_find();
     sceCdInit(SCECdINIT);
     r = cdo(CDO_INIT, 0, 0, 0);
     if (r <= 0) {
@@ -183,7 +203,7 @@ int main(void)
         UI.dimmed = ms - t_key > 180000; /* burn-in protection after three minutes */
         if (k & PAD_START) {
             hw_stop();
-            card_text("");
+            card_release();
             DelayThread(500000);
             cdo(CDO_ROUTE, 0, 0, 0);
             Exit(0);
@@ -216,10 +236,14 @@ int main(void)
         }
 
         ui_card_text(fresh, sizeof(fresh));
-        if (strcmp(old, fresh) || ms - t_text > 1500) {
+        if (strcmp(old, fresh) || ms - t_card > 1500) { /* repeated, or the card returns to its own screen */
+            int all = ms - t_all > 10000;
             strcpy(old, fresh);
-            card_text(fresh);
-            t_text = ms;
+            card_layout(fresh);
+            card_show(all);
+            t_card = ms;
+            if (all)
+                t_all = ms;
         }
         if (P.state == ST_PLAYING)
             UI.angle += (ms - prev_ms) * 0.0012f;

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.2 beta – 2026-12-25
+
+- TrackCard now draws every pixel of the card's display itself. Design changes no longer need a new card firmware.
+- **New card firmware required** (`sd2psx_1.5.2-display.uf2`). The old text command is gone.
+- The protocol is documented in the README, so other homebrew can use the display too
+
 ## 0.9.1 beta – 2026-12-25
 
 - TrackCard logo next to the name, and as a large picture until an audio CD plays

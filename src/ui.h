@@ -4,7 +4,6 @@
 enum { S_DE, S_EN };
 typedef struct {
     int language, dark, dimmed;
-    int card;            /* 1 = card with text display found */
     unsigned int ms;      /* running clock */
     unsigned int hint_until;
     char hint[48];

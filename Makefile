@@ -3,7 +3,7 @@
 # make preview    renders the TV screens on a PC
 EE_BIN = TRACKCARD.ELF
 IRX = iomanX fileXio sio2man padman libsd mmceman cdopt
-OBJ = main.o player.o strings.o ui.o assets.o draw_ps2.o
+OBJ = main.o player.o strings.o ui.o card.o card_fonts.o assets.o draw_ps2.o
 EE_OBJS = $(OBJ:%=src/%) $(IRX:%=src/%_irx.o)
 EE_INCS = -Isrc -I$(PS2DEV)/gsKit/include
 EE_LDFLAGS = -L$(PS2DEV)/gsKit/lib
@@ -18,7 +18,8 @@ test:
 	$(HOSTCC) $(HF) test/t_player.c src/player.c src/strings.c -o build/t_player
 	$(HOSTCC) $(HF) test/t_engine.c iop/engine.c -o build/t_engine
 	$(HOSTCC) $(HF) test/t_analog.c iop/analog.c -lm -o build/t_analog
-	build/t_player && build/t_engine && build/t_analog
+	$(HOSTCC) $(HF) test/t_card.c src/card.c src/card_fonts.c -o build/t_card
+	cd build && ./t_player && ./t_engine && ./t_analog && ./t_card
 preview:
 	mkdir -p build
 	$(HOSTCC) $(HF) test/draw_pc.c src/ui.c src/strings.c src/player.c src/assets.c -lm -o build/preview

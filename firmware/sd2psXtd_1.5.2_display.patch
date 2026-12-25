@@ -1,0 +1,341 @@
+diff --git a/src/gui.c b/src/gui.c
+index aba3271..534fe2b 100644
+--- a/src/gui.c
++++ b/src/gui.c
+@@ -58,10 +58,19 @@ static enum {
+     UI_STATE_MAIN,
+     UI_STATE_MENU,
+     UI_STATE_SWITCHING,
+-    UI_STATE_GAME_IMG
++    UI_STATE_GAME_IMG,
++    UI_STATE_REMOTE
+ } ui_state;
+ static int current_progress;
+ static bool refresh_gui;
++
++/* Display controlled by the PS2, see MMCEMAN_DISPLAY */
++#define REMOTE_DISMISS_US (15 * 1000 * 1000) /* after a button press it stays away for this long */
++#define REMOTE_FRAME_US (40 * 1000)          /* one transfer to the display takes 23 ms */
++static lv_obj_t *scr_remote;
++static uint8_t remote_frame[MMCEMAN_DISPLAY_SIZE];
++static bool remote_dirty;
++static uint64_t remote_until, remote_blocked_until, remote_last_show;
+ static bool installing_exploit;
+ 
+ #define COLOR_FG lv_color_white()
+@@ -112,7 +121,7 @@ static void update_bar(void) {
+ }
+ 
+ static void flush_cb(lv_disp_drv_t *disp_drv, const lv_area_t *area, lv_color_t *color_p) {
+-    if (have_oled) {
++    if (have_oled && ui_state != UI_STATE_REMOTE) {
+         oled_clear();
+ 
+         for (int y = area->y1; y <= area->y2; y++) {
+@@ -242,6 +251,51 @@ static void evt_scr_main(lv_event_t *event) {
+     }
+ }
+ 
++static void remote_leave(void) {
++    ui_state = UI_STATE_MAIN;
++    gui_request_refresh();
++}
++
++static void evt_scr_remote(lv_event_t *event) {
++    if (event->code == LV_EVENT_KEY) {
++        remote_blocked_until = time_us_64() + REMOTE_DISMISS_US;
++        if (ui_state == UI_STATE_REMOTE)
++            remote_leave();
++        lv_event_stop_bubbling(event);
++    }
++}
++
++static void update_remote(void) {
++    static uint8_t frame[MMCEMAN_DISPLAY_SIZE];
++    uint8_t seconds;
++    uint64_t now = time_us_64();
++
++    if (now > GUI_SCREEN_IMAGE_TIMEOUT_US && ps2_mmceman_display_get(frame, &seconds)) {
++        if (!seconds) {
++            if (ui_state == UI_STATE_REMOTE)
++                remote_leave();
++        } else if (now > remote_blocked_until
++                    && (ui_state == UI_STATE_MAIN || ui_state == UI_STATE_GAME_IMG || ui_state == UI_STATE_REMOTE)) {
++            if (ui_state != UI_STATE_REMOTE || memcmp(frame, remote_frame, sizeof(frame)) != 0) {
++                memcpy(remote_frame, frame, sizeof(frame));
++                remote_dirty = true;
++            }
++            remote_until = now + (uint64_t)seconds * 1000 * 1000;
++            ui_state = UI_STATE_REMOTE;
++            oled_update_last_action_time();
++        }
++    }
++    if (ui_state != UI_STATE_REMOTE)
++        return;
++    if (now > remote_until) {
++        remote_leave();
++    } else if (remote_dirty && have_oled && now - remote_last_show >= REMOTE_FRAME_US) {
++        remote_dirty = false;
++        remote_last_show = now;
++        oled_show_frame(remote_frame);
++    }
++}
++
+ static void evt_scr_menu(lv_event_t *event) {
+     if (event->code == LV_EVENT_KEY) {
+         uint32_t key = lv_indev_get_key(lv_indev_get_act());
+@@ -402,6 +456,12 @@ static void create_cardswitch_screen(void) {
+     lv_label_set_text(g_progress_text, "Read XXX kB/s");
+ }
+ 
++/* Stays empty: it only receives the buttons while the PS2 controls the display */
++static void create_remote_screen(void) {
++    scr_remote = ui_scr_create();
++    lv_obj_add_event_cb(scr_remote, evt_scr_remote, LV_EVENT_ALL, NULL);
++}
++
+ static void create_switch_nag_screen(void) {
+     scr_switch_nag = ui_scr_create();
+ 
+@@ -477,6 +537,7 @@ static void create_ui(void) {
+     lv_obj_add_event_cb(scr_menu, evt_scr_menu, LV_EVENT_ALL, NULL);
+     gui_menu_create(scr_menu);
+     create_cardswitch_screen();
++    create_remote_screen();
+     create_switch_nag_screen();
+     create_splash();
+ 
+@@ -602,8 +663,15 @@ void gui_task(void) {
+     char card_name[127];
+     const char *folder_name = NULL;
+ 
++    if (settings_get_mode(true) == MODE_PS2)
++        update_remote();
++
+     if (time_us_64() > GUI_SCREEN_IMAGE_TIMEOUT_US) {
+         switch (ui_state) {
++            case UI_STATE_REMOTE:
++                ui_goto_screen(scr_remote);
++                update_activity();
++                break;
+             case UI_STATE_GAME_IMG:
+                 ui_goto_screen(scr_splash);
+                 break;
+diff --git a/src/oled.c b/src/oled.c
+index 3608ee1..780959c 100644
+--- a/src/oled.c
++++ b/src/oled.c
+@@ -47,6 +47,15 @@ void oled_show(void) {
+     ssd1306_show(&oled_disp);
+ }
+ 
++void oled_show_frame(const uint8_t *frame) {
++    oled_clear();
++    for (int y = 0; y < DISPLAY_HEIGHT; y++)
++        for (int x = 0; x < DISPLAY_WIDTH; x++)
++            if (frame[(y / 8) * DISPLAY_WIDTH + x] >> (y & 7) & 1)
++                oled_draw_pixel(x, y);
++    oled_show();
++}
++
+ void oled_set_contrast(uint8_t v) {
+     ssd1306_contrast(&oled_disp, v);
+ }
+diff --git a/src/oled.h b/src/oled.h
+index cf7962e..10b0de8 100644
+--- a/src/oled.h
++++ b/src/oled.h
+@@ -8,6 +8,8 @@ int oled_init(void);
+ void oled_clear(void);
+ void oled_draw_pixel(int x, int y);
+ void oled_show(void);
++/* Shows a complete picture: rows of 8 pixels height, bit 0 on top */
++void oled_show_frame(const uint8_t *frame);
+ void oled_set_contrast(uint8_t v);
+ void oled_set_vcomh(uint8_t v);
+ void oled_draw_text(const char *s);
+diff --git a/src/ps2/card_emu/ps2_memory_card.c b/src/ps2/card_emu/ps2_memory_card.c
+index da08a5c..2cc7c91 100644
+--- a/src/ps2/card_emu/ps2_memory_card.c
++++ b/src/ps2/card_emu/ps2_memory_card.c
+@@ -192,6 +192,7 @@ static void __time_critical_func(mc_main_loop)(void) {
+                 case MMCEMAN_SET_CHANNEL: ps2_mmceman_cmd_set_channel(); break;
+                 case MMCEMAN_GET_GAMEID: ps2_mmceman_cmd_get_gameid(); break;
+                 case MMCEMAN_SET_GAMEID: ps2_mmceman_cmd_set_gameid(); break;
++                case MMCEMAN_DISPLAY: ps2_mmceman_cmd_display(); break;
+                 case MMCEMAN_UNMOUNT_BOOTCARD: ps2_mmceman_cmd_unmount_bootcard(); break;
+                 case MMCEMAN_RESET: ps2_mmceman_cmd_reset(); break;
+                 case MMCEMAN_SET_CARD_CHANNEL: ps2_mmceman_cmd_set_card_channel(); break;
+diff --git a/src/ps2/mmceman/ps2_mmceman.c b/src/ps2/mmceman/ps2_mmceman.c
+index d2a2e34..caa177e 100644
+--- a/src/ps2/mmceman/ps2_mmceman.c
++++ b/src/ps2/mmceman/ps2_mmceman.c
+@@ -7,6 +7,7 @@
+ #include "card_emu/ps2_mc_data_interface.h"
+ #include "card_emu/ps2_mc_internal.h"
+ #include "debug.h"
++#include "hardware/sync.h"
+ #include "hardware/timer.h"
+ #include "history_tracker/ps2_history_tracker.h"
+ #include "pico/time.h"
+@@ -181,6 +182,40 @@ bool __time_critical_func(ps2_mmceman_set_gameid)(const uint8_t* const game_id)
+     return ret;
+ }
+ 
++uint8_t mmceman_display_hidden[MMCEMAN_DISPLAY_SIZE] __attribute__((aligned(4)));
++static volatile uint32_t display_front[MMCEMAN_DISPLAY_SIZE / 4];
++static volatile uint32_t display_seq = 0; /* odd while the card core is writing */
++static volatile uint8_t display_seconds = 0;
++
++void __time_critical_func(ps2_mmceman_display_show)(uint8_t seconds) {
++    const uint32_t *src = (const uint32_t *)(const void *)mmceman_display_hidden;
++    display_seq++;
++    __dmb();
++    for (size_t i = 0; i < MMCEMAN_DISPLAY_SIZE / 4; i++)
++        display_front[i] = src[i];
++    display_seconds = seconds;
++    __dmb();
++    display_seq++;
++}
++
++bool ps2_mmceman_display_get(uint8_t *frame, uint8_t *seconds) {
++    static uint32_t last_seq = 0;
++    uint32_t seq = display_seq;
++    if (seq == last_seq || (seq & 1U))
++        return false;
++    __dmb();
++    for (size_t i = 0; i < MMCEMAN_DISPLAY_SIZE / 4; i++) {
++        uint32_t w = display_front[i];
++        memcpy(frame + i * 4, &w, 4);
++    }
++    *seconds = display_seconds;
++    __dmb();
++    if (seq != display_seq)
++        return false; /* changed while copying, try again next round */
++    last_seq = seq;
++    return true;
++}
++
+ const char* ps2_mmceman_get_gameid(void) {
+     if (ps2_cardman_is_accessible())
+         return mmceman_gameid;
+diff --git a/src/ps2/mmceman/ps2_mmceman.h b/src/ps2/mmceman/ps2_mmceman.h
+index d51914a..dd67cfe 100644
+--- a/src/ps2/mmceman/ps2_mmceman.h
++++ b/src/ps2/mmceman/ps2_mmceman.h
+@@ -3,6 +3,8 @@
+ #include <stdint.h>
+ #include <stdbool.h>
+ 
++#include "config.h"
++
+ extern void (*mmceman_callback)(void);
+ extern int mmceman_transfer_stage;
+ 
+@@ -24,6 +26,14 @@ extern volatile uint16_t mmceman_cnum;
+ extern volatile uint16_t mmceman_chn;
+ extern char mmceman_gameid[251];
+ 
++/* Display remote control, see MMCEMAN_DISPLAY */
++#define MMCEMAN_DISPLAY_SIZE (DISPLAY_WIDTH * DISPLAY_HEIGHT / 8)
++extern uint8_t mmceman_display_hidden[MMCEMAN_DISPLAY_SIZE]; /* only used by the card core */
++/* Called from the card core. seconds = 0 releases the display */
++void ps2_mmceman_display_show(uint8_t seconds);
++/* Called from the GUI core, returns true once for every new picture or release */
++bool ps2_mmceman_display_get(uint8_t *frame, uint8_t *seconds);
++
+ void ps2_mmceman_task(void);
+ 
+ void ps2_mmceman_set_cb(void (*cb)(void));
+diff --git a/src/ps2/mmceman/ps2_mmceman_commands.c b/src/ps2/mmceman/ps2_mmceman_commands.c
+index a0e4434..bca8549 100644
+--- a/src/ps2/mmceman/ps2_mmceman_commands.c
++++ b/src/ps2/mmceman/ps2_mmceman_commands.c
+@@ -213,6 +213,52 @@ inline __attribute__((always_inline)) void __time_critical_func(ps2_mmceman_cmd_
+     //log(LOG_INFO, "received MMCEMAN_SET_GAMEID len %i, id: %s\n", gameid_len, sanitized_game_id);
+ }
+ 
++inline __attribute__((always_inline)) void __time_critical_func(ps2_mmceman_cmd_display)(void)
++{
++    uint8_t cmd;
++    uint8_t function;
++    uint32_t x, page, len;
++
++    ps2_card_backend->respond(0x0); receiveOrNextCmd(&cmd); //reserved byte
++    ps2_card_backend->respond(0x0); receiveOrNextCmd(&function);
++
++    switch (function) {
++        case MMCEMAN_DISPLAY_INFO:
++            ps2_card_backend->respond(MMCEMAN_DISPLAY_VERSION); receiveOrNextCmd(&cmd);
++            ps2_card_backend->respond(DISPLAY_WIDTH);           receiveOrNextCmd(&cmd);
++            ps2_card_backend->respond(DISPLAY_HEIGHT);          receiveOrNextCmd(&cmd);
++            ps2_card_backend->respond(MMCEMAN_DISPLAY_FORMAT);  receiveOrNextCmd(&cmd);
++            ps2_card_backend->respond(term);
++        break;
++
++        case MMCEMAN_DISPLAY_WRITE:
++            ps2_card_backend->respond(0x0); receiveOrNextCmd(&cmd); x = cmd;
++            ps2_card_backend->respond(0x0); receiveOrNextCmd(&cmd); page = cmd;
++            ps2_card_backend->respond(0x0); receiveOrNextCmd(&cmd); len = cmd;
++            for (uint32_t i = 0; i < len; i++) {
++                ps2_card_backend->respond(0x0); receiveOrNextCmd(&cmd); //pixels
++                if (x + i < DISPLAY_WIDTH && page < DISPLAY_HEIGHT / 8)
++                    mmceman_display_hidden[page * DISPLAY_WIDTH + x + i] = cmd;
++            }
++            ps2_card_backend->respond(term);
++        break;
++
++        case MMCEMAN_DISPLAY_SHOW:
++            ps2_card_backend->respond(0x0); receiveOrNextCmd(&cmd); //seconds
++            ps2_card_backend->respond(term);
++            ps2_mmceman_display_show(cmd);
++        break;
++
++        case MMCEMAN_DISPLAY_RELEASE:
++            ps2_card_backend->respond(term);
++            ps2_mmceman_display_show(0);
++        break;
++
++        default:
++        break;
++    }
++}
++
+ inline __attribute__((always_inline)) void __time_critical_func(ps2_mmceman_cmd_unmount_bootcard)(void)
+ {
+     uint8_t cmd;
+diff --git a/src/ps2/mmceman/ps2_mmceman_commands.h b/src/ps2/mmceman/ps2_mmceman_commands.h
+index 11c8ff3..50f85a4 100644
+--- a/src/ps2/mmceman/ps2_mmceman_commands.h
++++ b/src/ps2/mmceman/ps2_mmceman_commands.h
+@@ -17,6 +17,22 @@
+ #define MMCEMAN_SWITCH_BOOTCARD 0x20
+ #define MMCEMAN_UNMOUNT_BOOTCARD 0x30
+ 
++/* Not part of the official MMCE protocol: remote control of the display.
++ * All packets: 8B 70 FF <function> <arguments> FF
++ *   INFO     00                    reply in bytes 4..7: version, width, height, format
++ *   WRITE    01 <x> <page> <n> <n bytes>   into the hidden buffer
++ *   SHOW     02 <seconds>          show the hidden buffer, 1..255 seconds
++ *   RELEASE  03                    back to the normal screen
++ * Format 1: one bit per pixel. A byte is 8 pixels below each other, bit 0 on
++ * top; page = y / 8. A write must not go past the right edge. */
++#define MMCEMAN_DISPLAY 0x70
++#define MMCEMAN_DISPLAY_INFO 0x00
++#define MMCEMAN_DISPLAY_WRITE 0x01
++#define MMCEMAN_DISPLAY_SHOW 0x02
++#define MMCEMAN_DISPLAY_RELEASE 0x03
++#define MMCEMAN_DISPLAY_VERSION 1
++#define MMCEMAN_DISPLAY_FORMAT 1
++
+ #define MMCEMAN_CMD_FS_OPEN 0x40
+ #define MMCEMAN_CMD_FS_CLOSE 0x41
+ #define MMCEMAN_CMD_FS_READ 0x42
+@@ -47,6 +63,7 @@ extern void ps2_mmceman_cmd_get_channel(void);
+ extern void ps2_mmceman_cmd_set_channel(void);
+ extern void ps2_mmceman_cmd_get_gameid(void);
+ extern void ps2_mmceman_cmd_set_gameid(void);
++extern void ps2_mmceman_cmd_display(void);
+ extern void ps2_mmceman_cmd_unmount_bootcard(void);
+ extern void ps2_mmceman_cmd_reset(void);
+ extern void ps2_mmceman_cmd_set_card_channel(void);

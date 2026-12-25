@@ -9,9 +9,9 @@
 
 **Ein Audio-CD-Player für die PlayStation 2, der Titel und Zeit auf dem Display der Speicherkarte anzeigt.**
 
-Version 0.9.1 beta · [Änderungen](CHANGELOG.md) · [English](README.md)
+Version 0.9.2 beta · [Änderungen](CHANGELOG.md) · [English](README.md)
 
-**[TrackCard 0.9.1 beta herunterladen](https://github.com/classiphil/trackcard-ps2/releases/tag/v0.9.1-beta)**
+**[TrackCard 0.9.2 beta herunterladen](https://github.com/classiphil/trackcard-ps2/releases/tag/v0.9.2-beta)**
 
 ![Foto: TrackCard auf einer PlayStation 2, die Speicherkarte zeigt Titel 7 und die Restzeit der CD](docs/trackcard_on_ps2.jpg)
 
@@ -67,7 +67,10 @@ Einstellungen werden nicht gespeichert.
 ## Kartendisplay
 
 Die PSxMemCard Gen2 braucht eine angepasste Version der Firmware sd2psXtd 1.5.2. Sie liegt
-als `sd2psx_1.5.2-text.uf2` im Release-Paket und wird wie jedes andere sd2psXtd-Update eingespielt. Der Quellcode liegt im [Firmware-Fork](https://github.com/classiphil/sd2psXtd-trackcard/tree/trackcard-text).
+als `sd2psx_1.5.2-display.uf2` im Release-Paket und wird wie jedes andere sd2psXtd-Update eingespielt. Der Quellcode liegt im [Firmware-Fork](https://github.com/classiphil/sd2psXtd-trackcard/tree/trackcard-display).
+
+Vor 0.9.2 gab es eine andere Karten-Firmware. Player und Firmware müssen zusammenpassen,
+also bitte beide aktualisieren.
 
 > **Flashen auf eigene Gefahr.** Die Datei ist nur für die PSxMemCard Gen2 gedacht. Sichere
 > vorher deine Spielstände und hebe die originale Firmware vom
