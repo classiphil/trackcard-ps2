@@ -170,7 +170,7 @@ static void card_show(int all)
         return;
     if (card_send(all, 5) == 0)
         card_errors = 0;
-    else if (++card_errors >= 3)
+    else if (!card_wake() || ++card_errors >= 3)
         card = -1; /* card removed, see card_search() */
 }
 

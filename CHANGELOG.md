@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.61 beta – 2026-12-25
+
+- Fixed: without a memory card, the picture stuttered and buttons reacted late, because looking for the card blocked the console for 0.2 seconds each time. It now takes 5 milliseconds.
+- No new card firmware needed, the one from 0.9.2 stays
+
 ## 0.9.6 beta – 2026-12-25
 
 - The memory card can be removed and inserted while TrackCard is running: the picture comes back, and positions and settings from the meantime are saved

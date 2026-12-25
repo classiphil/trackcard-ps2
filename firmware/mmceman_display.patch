@@ -25,13 +25,18 @@ index 33ea8e5..d66fd67 100644
  int mmce_cmd_set_card_channel(u8 type, u16 card, u16 chan);
  
 diff --git a/mmceman/src/mmce_cmds.c b/mmceman/src/mmce_cmds.c
-index a38d641..25c1147 100644
+index a38d641..89ce3d9 100644
 --- a/mmceman/src/mmce_cmds.c
 +++ b/mmceman/src/mmce_cmds.c
-@@ -256,6 +256,73 @@ int mmce_cmd_set_gameid(void *ptr)
+@@ -256,6 +256,78 @@ int mmce_cmd_set_gameid(void *ptr)
      return 0;
  }
  
++/* Asking whether somebody is there: a card answers within microseconds, so do not
++ * block the bus and the IOP for long if the slot is empty. 36864 ticks = 1 ms */
++static iop_sys_clock_t timeout_wake = {.lo = 5 * 36864, .hi = 0};
++static iop_sys_clock_t timeout_info = {.lo = 10 * 36864, .hi = 0};
++
 +/* sd2psXtd keeps its outputs off until it has seen the standard memory card
 + * command 81 11, which tells it that the console is a PS2 (also brings it back
 + * from PS1 mode). Normally MCMAN does that. Without MCMAN, a card inserted while
@@ -43,7 +48,7 @@ index a38d641..25c1147 100644
 +    u8 rdbuf[0x4];
 +
 +    mmce_sio2_lock();
-+    res = mmce_sio2_tx_rx_pio(0x4, 0x4, wrbuf, rdbuf, &timeout_200ms);
++    res = mmce_sio2_tx_rx_pio(0x4, 0x4, wrbuf, rdbuf, &timeout_wake);
 +    mmce_sio2_unlock();
 +
 +    return res; //-1 = the bus timed out, nobody there
@@ -77,7 +82,7 @@ index a38d641..25c1147 100644
 +    wrbuf[len++] = 0xFF;              //termination byte
 +
 +    mmce_sio2_lock();
-+    res = mmce_sio2_tx_rx_pio(len, info ? 0x9 : 0x2, wrbuf, rdbuf, &timeout_200ms);
++    res = mmce_sio2_tx_rx_pio(len, info ? 0x9 : 0x2, wrbuf, rdbuf, info ? &timeout_info : &timeout_200ms);
 +    mmce_sio2_unlock();
 +    if (res == -1) {
 +        DPRINTF("%s ERROR: Timedout waiting for /ACK\n", __func__);
