@@ -7,7 +7,9 @@
 
 # TrackCard by classiphil
 
-**An audio CD player for the PlayStation 2, designed for bit-perfect optical output, with track and time on your memory card's display.**
+**Your PS2 as a CD transport, your memory card as its display.**
+
+TrackCard is an audio CD player for the PlayStation 2, designed for bit-perfect optical output to your DAC.
 
 Version 0.9.2 beta · [Changelog](CHANGELOG.md) · [Deutsche Anleitung](README.de.md)
 
