@@ -25,6 +25,8 @@ the sound chip's 48 kHz mixer.
 
 ![TV screen (rendered on a PC)](docs/screen.png)
 
+![Start screen (rendered on a PC)](docs/screen_start.png)
+
 ## Features
 
 - Track number and time on the memory card (needs the included card firmware), switchable between track time, track left and CD left

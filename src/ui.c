@@ -149,7 +149,7 @@ void ui_draw(const cdo_status_t *s)
 {
     const int de = UI.language == S_DE;
     char a[24], b[24], z[64];
-    int i, has_disc = P.state >= ST_LOADING;
+    int i, has_disc = P.state >= ST_STOPPED;
     float x, y;
 
     if (UI.dark) {
@@ -159,7 +159,8 @@ void ui_draw(const cdo_status_t *s)
     d_gradient(0, 0, 640, 448, 0x18223A, 0x070A12);
 
     /* Header */
-    x = 36 + text_left(F_TEXT, 36, 40, "TrackCard", C_WHITE);
+    d_logo(52, 39, 18);
+    x = 78 + text_left(F_TEXT, 78, 40, "TrackCard", C_WHITE);
     text_left(F_SMALL, x + 9, 42, "by classiphil", C_GREY);
     {
         const char *t = "44,1 kHz \xC2\xB7 Optik direkt", *t2 = "44.1 kHz \xC2\xB7 optical direct";
@@ -174,7 +175,7 @@ void ui_draw(const cdo_status_t *s)
         d_disc(150, 184, 106, OPAQUE);
         d_label(150, 184, 41, UI.angle, OPAQUE);
     } else {
-        d_disc(150, 184, 106, 18);
+        d_logo(152, 186, 104);
     }
 
     if (P.state < ST_STOPPED) {

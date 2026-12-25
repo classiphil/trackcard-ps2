@@ -25,6 +25,8 @@ bekommt sein Signal mit 44,1 kHz direkt vom CD-Chip, ohne Umweg über den
 
 ![Bild am Fernseher (am PC gerendert)](docs/screen_de.png)
 
+![Startbild (am PC gerendert)](docs/screen_start_de.png)
+
 ## Funktionen
 
 - Titelnummer und Zeit auf der Speicherkarte (benötigt die mitgelieferte Karten-Firmware), umschaltbar zwischen Titelzeit, Rest des Titels und Rest der CD

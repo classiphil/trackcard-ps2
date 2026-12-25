@@ -30,8 +30,9 @@ static void draw_image(const unsigned *t, int n, float mx, float my, float r, fl
         px(x, y, c[0], c[1], c[2], c[3] / 128 * al / 128);
     }
 }
-void d_disc(float mx, float my, float r, int a) { draw_image(disc_bild, DISC_N, mx, my, r, 0, a); }
-void d_label(float mx, float my, float r, float w, int a) { draw_image(label_bild, LABEL_N, mx, my, r, w, a); }
+void d_disc(float mx, float my, float r, int a) { draw_image(disc_image, DISC_N, mx, my, r, 0, a); }
+void d_logo(float mx, float my, float r) { if (r < 40) draw_image(logo_small, LOGO_SMALL_N, mx, my, r, 0, OPAQUE); else draw_image(logo_big, LOGO_BIG_N, mx, my, r, 0, OPAQUE); }
+void d_label(float mx, float my, float r, float w, int a) { draw_image(label_image, LABEL_N, mx, my, r, w, a); }
 void d_triangle(float x1, float y1, float x2, float y2, float x3, float y3, color_t f, int a) {
     for (int y = 0; y < 448; y++) for (int x = 0; x < 640; x++) { float X = x + .5f, Y = y + .5f;
         float p = (x2 - x1) * (Y - y1) - (y2 - y1) * (X - x1), q = (x3 - x2) * (Y - y2) - (y3 - y2) * (X - x2), r = (x1 - x3) * (Y - y3) - (y1 - y3) * (X - x3);

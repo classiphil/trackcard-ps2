@@ -43,6 +43,7 @@ def write(name, w, h, body, *sizes):
     s = svg(w, h, body); open(f'{out}/{name}.svg', 'w').write(s)
     for px in sizes: cairosvg.svg2png(bytestring=s.encode(), write_to=f'{out}/{name}{"" if len(sizes) == 1 else "-" + str(px)}.png', output_width=px)
 write('icon', 512, 512, icon(), 512, 128, 32)
+write('mark', 512, 512, icon(False), 512) # without the tile, also used by gen_assets.py
 for name, c, b in ('logo-light', '#141C30', '#0B7FC2'), ('logo-dark', WHITE, BLUE):
     a, w = text('Track', 300, 170, 124, c, 700, track=-2); e, w2 = text('Card', 300 + w - 2, 170, 124, b, 700, track=-2)
     write(name, math.ceil(300 + w + w2 + 14), 256, f'<g transform="scale(.5)">{icon()}</g>{a}{e}', 1200)

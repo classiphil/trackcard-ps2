@@ -8,6 +8,7 @@ First public version.
 - Track and time on the PSxMemCard Gen2 display (modified sd2psXtd 1.5.2)
 - Selectable time: track time, track left, CD left
 - Graphical interface in German and English, PAL and NTSC
+- TrackCard logo on the start screen and in the header (added 2026-12-25)
 - Digital silence on track changes, seeking and pause
 - Analog output converted to 48 kHz, can be switched off
 

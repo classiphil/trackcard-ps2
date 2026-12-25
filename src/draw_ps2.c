@@ -9,7 +9,7 @@
 #include "draw_ps2.h"
 
 static GSGLOBAL *gs;
-static GSTEXTURE t_atlas, t_disc, t_label;
+static GSTEXTURE t_atlas, t_disc, t_label, t_logo, t_logo_small;
 static unsigned int clut[256] __attribute__((aligned(128)));
 static float oy, asp; /* vertical offset (PAL), correction for non-square pixels */
 
@@ -67,8 +67,10 @@ int draw_start(void)
     for (i = 0; i < 256; i++)
         clut[(i & ~0x18) | (i & 8) << 1 | (i & 16) >> 1] = 0x808080u | (unsigned int)((i + 1) / 2) << 24;
     return make_texture(&t_atlas, atlas, ATLAS_W, ATLAS_H, GS_PSM_T8, GS_FILTER_NEAREST)
-        && make_texture(&t_disc, disc_bild, DISC_N, DISC_N, GS_PSM_CT32, GS_FILTER_LINEAR)
-        && make_texture(&t_label, label_bild, LABEL_N, LABEL_N, GS_PSM_CT32, GS_FILTER_LINEAR);
+        && make_texture(&t_disc, disc_image, DISC_N, DISC_N, GS_PSM_CT32, GS_FILTER_LINEAR)
+        && make_texture(&t_logo, logo_big, LOGO_BIG_N, LOGO_BIG_N, GS_PSM_CT32, GS_FILTER_LINEAR)
+        && make_texture(&t_logo_small, logo_small, LOGO_SMALL_N, LOGO_SMALL_N, GS_PSM_CT32, GS_FILTER_LINEAR)
+        && make_texture(&t_label, label_image, LABEL_N, LABEL_N, GS_PSM_CT32, GS_FILTER_LINEAR);
 }
 
 void draw_begin(void) { gsKit_clear(gs, GS_SETREG_RGBAQ(0, 0, 0, 0x80, 0)); }
@@ -120,6 +122,7 @@ static void draw_image(GSTEXTURE *t, float mx, float my, float r, float w, int a
                                mx + (c - s) * asp, my + s + c, 0, n, n, TEX_WHITE(a));
 }
 void d_disc(float mx, float my, float r, int a) { draw_image(&t_disc, mx, my, r, 0, a); }
+void d_logo(float mx, float my, float r) { draw_image(r < 40 ? &t_logo_small : &t_logo, mx, my, r, 0, OPAQUE); }
 void d_label(float mx, float my, float r, float w, int a) { draw_image(&t_label, mx, my, r, w, a); }
 
 void d_triangle(float x1, float y1, float x2, float y2, float x3, float y3, color_t f, int a)

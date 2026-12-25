@@ -5,11 +5,13 @@
 #define ATLAS_H 256
 #define DISC_N 256
 #define LABEL_N 128
+#define LOGO_BIG_N 256
+#define LOGO_SMALL_N 64
 enum { F_SMALL, F_TEXT, F_LARGE };
 typedef struct { unsigned short code, u, v; unsigned char w, h; signed char ox, oy; unsigned short adv16; } glyph_t;
 typedef struct { short start, n_glyphs, top, bottom, cap; } font_t;
 extern const glyph_t glyphs[];
 extern const font_t fonts[];
 extern unsigned char atlas[];
-extern unsigned int disc_bild[], label_bild[];
+extern unsigned int disc_image[], label_image[], logo_big[], logo_small[];
 #endif
