@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo/logo-dark.svg">
+    <img src="docs/logo/logo-light.svg" alt="TrackCard" width="440">
+  </picture>
+</p>
+
 # TrackCard by classiphil
 
 **An audio CD player for the PlayStation 2 that shows track and time on your memory card's display.**
@@ -116,7 +123,7 @@ You need [ps2dev](https://github.com/ps2dev/ps2dev) with ps2sdk and gsKit.
 | `src` | main program, player logic, user interface |
 | `iop` | disc reading, optical switch, analog conversion |
 | `firmware` | patches for the card firmware and the card driver |
-| `test`, `tools` | tests, generators for font, graphics and filter |
+| `test`, `tools` | tests, generators for font, graphics, filter and logo |
 
 `iop/mmceman.irx` is a prebuilt mmceman (commit `7ce3d72b04`) with
 `firmware/mmceman_set_text.patch`.

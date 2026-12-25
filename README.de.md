@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo/logo-dark.svg">
+    <img src="docs/logo/logo-light.svg" alt="TrackCard" width="440">
+  </picture>
+</p>
+
 # TrackCard by classiphil
 
 **Ein Audio-CD-Player für die PlayStation 2, der Titel und Zeit auf dem Display der Speicherkarte anzeigt.**
