@@ -7,7 +7,7 @@
 
 # TrackCard by classiphil
 
-**An audio CD player for the PlayStation 2 that shows track and time on your memory card's display.**
+**An audio CD player for the PlayStation 2, designed for bit-perfect optical output, with track and time on your memory card's display.**
 
 Version 0.9.2 beta · [Changelog](CHANGELOG.md) · [Deutsche Anleitung](README.de.md)
 
@@ -17,9 +17,10 @@ Version 0.9.2 beta · [Changelog](CHANGELOG.md) · [Deutsche Anleitung](README.d
 
 ![Card display (rendered on a PC)](docs/card_display.png)
 
-Put a PSxMemCard Gen2 in the slot, insert a CD, and leave the TV off. The optical
-output gets its signal straight from the CD chip at 44.1 kHz, without passing through
-the sound chip's 48 kHz mixer.
+Put a PSxMemCard Gen2 in the slot, insert a CD, and leave the TV off. The CD chip's
+digital signal goes straight to the optical output at 44.1 kHz. It bypasses the sound
+chip's 48 kHz mixer, so there is no resampling, no volume control and no mixing on the
+way to your DAC.
 
 **Important:** The card display only works with a modified card firmware, which is included in the download. See [Card display](#card-display).
 
@@ -30,7 +31,7 @@ the sound chip's 48 kHz mixer.
 ## Features
 
 - Track number and time on the memory card (needs the included card firmware), switchable between track time, track left and CD left
-- Direct 44.1 kHz optical output, no resampling
+- Direct 44.1 kHz optical output, designed to be bit-perfect: no resampling, no mixing, no volume control
 - Analog output as an extra, converted to 48 kHz
 - No gaps between tracks
 - Digital silence on pause and track changes
@@ -93,8 +94,9 @@ what you hear.
 
 - **Analog lags behind optical** by about 0.1 to 0.2 seconds. Do not listen to both at once.
 - **The DAC switches rates** between music (44.1 kHz) and silence (48 kHz). Please report it if yours clicks.
-- **44.1 kHz is derived, not measured.** It follows from the signal path in the service
-  manual and from a listening test where the CD chip was the only possible source.
+- **Bit-perfect is the design goal, not yet a measured result.** The direct 44.1 kHz path
+  follows from the service manual and from a listening test where the CD chip was the
+  only possible source. A bit-by-bit comparison with a CD rip is still to be done.
 - **Protect your laser.** Later fat consoles (V9 to V12) are known for laser failures. The
   usual protection is a PICfix. TrackCard does not replace it.
 
