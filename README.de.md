@@ -7,7 +7,7 @@
 
 # TrackCard by classiphil
 
-**Ein Audio-CD-Player für die PlayStation 2, der Titel und Zeit auf dem Display der Speicherkarte anzeigt.**
+**Ein Audio-CD-Player für die PlayStation 2, ausgelegt auf bitgenaue optische Ausgabe, mit Titel und Zeit auf dem Display der Speicherkarte.**
 
 Version 0.9.2 beta · [Änderungen](CHANGELOG.md) · [English](README.md)
 
@@ -17,9 +17,10 @@ Version 0.9.2 beta · [Änderungen](CHANGELOG.md) · [English](README.md)
 
 ![Kartendisplay (am PC gerendert)](docs/card_display.png)
 
-PSxMemCard Gen2 in den Schacht, CD einlegen, Fernseher auslassen. Der optische Ausgang
-bekommt sein Signal mit 44,1 kHz direkt vom CD-Chip, ohne Umweg über den
-48-kHz-Mischer des Soundchips.
+PSxMemCard Gen2 in den Schacht, CD einlegen, Fernseher auslassen. Das Digitalsignal des
+CD-Chips geht mit 44,1 kHz direkt an den optischen Ausgang. Es umgeht den 48-kHz-Mischer
+des Soundchips, also gibt es auf dem Weg zum DAC keine Umrechnung, keine
+Lautstärkeregelung und keine Mischung.
 
 **Wichtig:** Die Anzeige auf der Karte funktioniert nur mit einer angepassten Karten-Firmware, die im Download enthalten ist. Siehe [Kartendisplay](#kartendisplay).
 
@@ -30,7 +31,7 @@ bekommt sein Signal mit 44,1 kHz direkt vom CD-Chip, ohne Umweg über den
 ## Funktionen
 
 - Titelnummer und Zeit auf der Speicherkarte (benötigt die mitgelieferte Karten-Firmware), umschaltbar zwischen Titelzeit, Rest des Titels und Rest der CD
-- Direkter optischer Ausgang mit 44,1 kHz, ohne Umrechnung
+- Direkter optischer Ausgang mit 44,1 kHz, auf Bitgenauigkeit ausgelegt: keine Umrechnung, keine Mischung, keine Lautstärkeregelung
 - Zusätzlich Analogton, auf 48 kHz umgerechnet
 - Keine Lücken zwischen den Titeln
 - Digitale Stille bei Pause und Titelsprung
@@ -93,8 +94,9 @@ Modell, Platine, DAC und dem, was du hörst.
 
 - **Analog kommt später als Optik**, etwa 0,1 bis 0,2 Sekunden. Beides gleichzeitig klingt wie ein Echo.
 - **Der DAC schaltet um** zwischen Musik (44,1 kHz) und Stille (48 kHz). Falls deiner dabei knackt, melde es bitte.
-- **Die 44,1 kHz sind hergeleitet, nicht gemessen.** Sie ergeben sich aus dem Signalweg im
-  Service-Manual und aus einem Hörtest, bei dem nur der CD-Chip als Quelle infrage kam.
+- **Bitgenau ist das Ziel, noch kein Messergebnis.** Der direkte Weg mit 44,1 kHz ergibt sich
+  aus dem Service-Manual und aus einem Hörtest, bei dem nur der CD-Chip als Quelle infrage
+  kam. Ein bitweiser Vergleich mit einem CD-Rip steht noch aus.
 - **Laser schützen:** Bei späten Fat-Modellen (V9 bis V12) sind Laserausfälle bekannt. Üblicher
   Schutz ist ein PICfix. TrackCard ersetzt ihn nicht.
 
