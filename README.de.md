@@ -11,9 +11,9 @@
 
 TrackCard ist ein Audio-CD-Player für die PlayStation 2, ausgelegt auf bitgenaue optische Ausgabe an deinen DAC.
 
-Version 0.9.5 beta · [Änderungen](CHANGELOG.md) · [English](README.md)
+Version 0.9.6 beta · [Änderungen](CHANGELOG.md) · [English](README.md)
 
-**[TrackCard 0.9.5 beta herunterladen](https://github.com/classiphil/trackcard-ps2/releases/tag/v0.9.5-beta)**
+**[TrackCard 0.9.6 beta herunterladen](https://github.com/classiphil/trackcard-ps2/releases/tag/v0.9.6-beta)**
 
 ![Foto: TrackCard auf einer PlayStation 2, die Speicherkarte zeigt Titel 7 und die Restzeit der CD](docs/trackcard_on_ps2.jpg)
 
@@ -99,6 +99,10 @@ also bitte beide aktualisieren.
 > **Flashen auf eigene Gefahr.** Die Datei ist nur für die PSxMemCard Gen2 gedacht. Sichere
 > vorher deine Spielstände und hebe die originale Firmware vom
 > [sd2psXtd-Projekt](https://github.com/sd2psXtd/firmware) auf, damit du zurück kannst.
+
+Du kannst die Karte jederzeit entfernen und wieder einstecken. Das Bild kommt von selbst zurück, und
+was sich inzwischen geändert hat, wird dann gespeichert. Warte nach Pause oder einer Umstellung
+kurz, bevor du sie herausziehst.
 
 Ein paar Sekunden nach dem Beenden von TrackCard zeigt die Karte wieder ihr normales Bild.
 

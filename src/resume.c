@@ -5,7 +5,7 @@
 
 #define EVERY_MS 30000 /* in case the console is simply switched off */
 
-static struct { char id[DISC_ID_SIZE]; int pos; unsigned int used; } disc[RESUME_DISCS];
+static struct { char id[DISC_ID_SIZE]; int pos; unsigned int used; int unsaved; } disc[RESUME_DISCS];
 
 static int number(const char *t, int n)
 {
@@ -75,7 +75,36 @@ int resume_put(const char *id, int pos)
     if (disc[s].used < newest || newest == 0)
         disc[s].used = newest + 1;
     disc[s].pos = pos;
+    disc[s].unsaved = 1;
     return s;
+}
+
+void resume_written(int s)
+{
+    int i;
+    for (i = 0; i < RESUME_DISCS; i++)
+        if (s < 0 || i == s)
+            disc[i].unsaved = 0;
+}
+
+int resume_reload(const char *t, int len)
+{
+    static struct { char id[DISC_ID_SIZE]; int pos; unsigned int used; } mine[RESUME_DISCS], x;
+    int i, j, n = 0;
+    for (i = 0; i < RESUME_DISCS; i++) {
+        if (!disc[i].used || !disc[i].unsaved)
+            continue;
+        strcpy(x.id, disc[i].id);
+        x.pos = disc[i].pos;
+        x.used = disc[i].used;
+        for (j = n++; j > 0 && mine[j - 1].used > x.used; j--) /* oldest first */
+            mine[j] = mine[j - 1];
+        mine[j] = x;
+    }
+    resume_read(t, len);
+    for (i = 0; i < n; i++)
+        resume_put(mine[i].id, mine[i].pos);
+    return n > 0;
 }
 
 static char id[DISC_ID_SIZE];

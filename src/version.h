@@ -1,1 +1,1 @@
-#define VERSION "0.9.5 beta"
+#define VERSION "0.9.6 beta"

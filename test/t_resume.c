@@ -26,6 +26,10 @@ int main(void) {
     for (i = 0; i < 130; i++) { sprintf(a, "%027d-", i); save(resume_put(a, i * 100)); if (i == 60) { sprintf(b, "%027d-", 3); save(resume_put(b, 777)); } }
     resume_read(file, RESUME_FILE); sprintf(a, "%027d-", 3); assert(resume_find(a) == 777); sprintf(a, "%027d-", 30); assert(resume_find(a) == -1); sprintf(a, "%027d-", 31); assert(resume_find(a) == 3100); sprintf(a, "%027d-", 129); assert(resume_find(a) == 12900);
     for (i = 0; i < RESUME_FILE; i += 7) { char bad[RESUME_FILE]; memcpy(bad, file, sizeof bad); bad[i] = i % 3 ? 'x' : 0; resume_read(bad, RESUME_FILE - i % 100); } /* damaged files */
+    /* card inserted while running: file and unsaved positions come together */
+    memset(file, ' ', sizeof file); resume_read(file, RESUME_FILE); for (i = 0; i < 100; i++) { sprintf(a, "%027d-", i); save(resume_put(a, i)); resume_written(-1); }
+    sprintf(a, "%027d-", 50); resume_put(a, 5000); sprintf(b, "%027d-", 200); resume_put(b, 2000); assert(resume_reload(file, RESUME_FILE) == 1);
+    assert(resume_find(a) == 5000 && resume_find(b) == 2000); sprintf(a, "%027d-", 0); assert(resume_find(a) == -1); sprintf(a, "%027d-", 1); assert(resume_find(a) == 1); resume_written(-1); assert(resume_reload(file, RESUME_FILE) == 0 && resume_find(b) == -1);
     /* playing */
     memset(file, ' ', sizeof file); resume_read(file, RESUME_FILE); writes = 0; restart();
     cd(6, mb, 0, 95312); S.type = 0xFD; run(0, 1000); assert(from == 0 && P.state == ST_PLAYING);

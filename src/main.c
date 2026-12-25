@@ -34,6 +34,7 @@ IRX(libsd);
 IRX(cdopt);
 
 #define MMCE_CMD_DISPLAY 0x70
+#define MMCE_CMD_WAKE    0x100
 
 static char padbuf[256] __attribute__((aligned(64)));
 static union { cdo_status_t s; char room[128]; } u __attribute__((aligned(64)));
@@ -109,9 +110,12 @@ int hw_toc(unsigned char *toc)
     return sceCdGetError() == SCECdErNO;
 }
 
+static unsigned int clock_ms(void) { return (unsigned int)(GetTimerSystemTime() / (kBUSCLK / 1000)); }
+
+static const char *const dev[] = {"mmce0:", "mmce1:"};
+
 int card_packet(const unsigned char *arg, int len, unsigned char *reply)
 {
-    static const char *dev[] = {"mmce0:", "mmce1:"};
     static unsigned char out[136] __attribute__((aligned(64))), in[64] __attribute__((aligned(64)));
     if (card < 0)
         return -1;
@@ -123,13 +127,41 @@ int card_packet(const unsigned char *arg, int len, unsigned char *reply)
     return 0;
 }
 
+/* The card does not answer anything until a PS2 has introduced itself. The
+ * console's own menu does that, but not for a card inserted later. 0 = nobody there */
+static int card_wake(void)
+{
+    return fileXioDevctl(dev[card], MMCE_CMD_WAKE, NULL, 0, NULL, 0) == 0;
+}
+
 /* Looks for a card whose display we can control */
 static void card_find(void)
 {
     for (card = 0; card < 2; card++)
-        if (card_probe())
+        if (card_probe() || (card_wake() && card_probe()))
             return;
     card = -1;
+}
+
+/* While there is no card: look again every two seconds, one slot at a time.
+ * Returns 1 if a card has just been found */
+static int card_search(unsigned int ms)
+{
+    static unsigned int t_next, t_begin;
+    static int slot;
+    if (card >= 0 || (int)(ms - t_next) < 0)
+        return 0;
+    t_begin = clock_ms();
+    card = slot;
+    slot = !slot;
+    if (card_wake() && card_probe()) {
+        card_errors = 0;
+        return 1;
+    }
+    card = -1;
+    /* an empty slot answers within a few ms. If it takes long, ask less often */
+    t_next = ms + (clock_ms() - t_begin > 50 ? 3000 : 1000);
+    return 0;
 }
 
 static void card_show(int all)
@@ -138,8 +170,8 @@ static void card_show(int all)
         return;
     if (card_send(all, 5) == 0)
         card_errors = 0;
-    else if (++card_errors >= 5)
-        card = -1; /* card removed: stop waiting for it */
+    else if (++card_errors >= 3)
+        card = -1; /* card removed, see card_search() */
 }
 
 /* The settings are kept in a small text file on the memory card's SD card.
@@ -147,14 +179,20 @@ static void card_show(int all)
 static settings_t set, set_saved;
 static const char *const settings_file[] = {"mmce0:/TRACKCARD.CFG", "mmce1:/TRACKCARD.CFG"};
 
+static int settings_loaded; /* a card has been there */
+static int settings_retry;  /* saving went wrong, do it again when the card is back */
+
 static void save_failed(void) { ui_hint(ui_word(W_NOT_SAVED)); }
 
 static void settings_load(void)
 {
     static char b[SETTINGS_SIZE + 64] __attribute__((aligned(64)));
     int f, n;
-    set = settings_default;
-    if (card >= 0 && (f = fileXioOpen(settings_file[card], FIO_O_RDONLY)) >= 0) {
+    set = set_saved = settings_default;
+    if (card < 0)
+        return;
+    settings_loaded = 1;
+    if ((f = fileXioOpen(settings_file[card], FIO_O_RDONLY)) >= 0) {
         n = fileXioLseek(f, 0, SEEK_END); /* never ask for more than there is */
         if (n > SETTINGS_SIZE)
             n = SETTINGS_SIZE;
@@ -167,74 +205,95 @@ static void settings_load(void)
     set_saved = set;
 }
 
+static void settings_apply(void)
+{
+    cdo(CDO_ANALOG, set.analog, 0, 0);
+    cdo(CDO_MODE, set.blocks, 0, 0);
+    UI.time_mode = set.time;
+    P.repeat = set.repeat;
+}
+
 static void settings_save(void)
 {
     static char b[SETTINGS_SIZE] __attribute__((aligned(64)));
-    int f;
-    if (memcmp(&set, &set_saved, sizeof(set)) == 0)
-        return;
+    int f, ok = 0;
+    if (card < 0 || memcmp(&set, &set_saved, sizeof(set)) == 0)
+        return; /* without a card the change stays pending */
     set_saved = set; /* only one attempt for each change */
-    if (card < 0)
-        return;
     memset(b, '\n', sizeof(b)); /* always the same size, the rest are empty lines */
     b[settings_write(b, &set)] = '\n';
-    if ((f = fileXioOpen(settings_file[card], FIO_O_WRONLY | FIO_O_CREAT, 0666)) < 0) {
-        save_failed();
-        return;
+    if ((f = fileXioOpen(settings_file[card], FIO_O_WRONLY | FIO_O_CREAT, 0666)) >= 0) {
+        ok = fileXioWrite(f, b, sizeof(b)) == sizeof(b);
+        fileXioClose(f);
     }
-    if (fileXioWrite(f, b, sizeof(b)) != sizeof(b))
+    settings_retry = !ok;
+    if (!ok)
         save_failed();
-    fileXioClose(f);
 }
 
 /* Positions of the CDs played last, see resume.h */
 static const char *const resume_file[] = {"mmce0:/TRACKCARD.POS", "mmce1:/TRACKCARD.POS"};
 static int resume_file_ok; /* exists and is complete, so single lines can be replaced */
 
+static void resume_save(int slot)
+{
+    static char b[RESUME_FILE] __attribute__((aligned(64)));
+    int f, i, ok = 0;
+    if (slot < 0 || card < 0)
+        return;
+    if (resume_file_ok) {
+        resume_line(slot, b);
+        if ((f = fileXioOpen(resume_file[card], FIO_O_WRONLY)) >= 0) {
+            ok = fileXioLseek(f, slot * RESUME_LINE, SEEK_SET) == slot * RESUME_LINE && fileXioWrite(f, b, RESUME_LINE) == RESUME_LINE;
+            fileXioClose(f);
+        }
+        if (ok)
+            resume_written(slot);
+    } else {
+        for (i = 0; i < RESUME_DISCS; i++)
+            resume_line(i, b + i * RESUME_LINE);
+        if ((f = fileXioOpen(resume_file[card], FIO_O_WRONLY | FIO_O_CREAT | FIO_O_TRUNC, 0666)) >= 0) {
+            ok = fileXioWrite(f, b, RESUME_FILE) == RESUME_FILE;
+            fileXioClose(f);
+        }
+        if (ok)
+            resume_written(-1);
+    }
+    resume_file_ok = ok; /* if not, write the whole file next time */
+    if (!ok)
+        save_failed();
+}
+
 static void resume_load(void)
 {
     static char b[RESUME_FILE + 64] __attribute__((aligned(64)));
     int f, n;
+    resume_file_ok = 0;
     if (card < 0 || (f = fileXioOpen(resume_file[card], FIO_O_RDONLY)) < 0)
         return;
     n = fileXioLseek(f, 0, SEEK_END);
-    if (n == RESUME_FILE && fileXioLseek(f, 0, SEEK_SET) == 0 && fileXioRead(f, b, n) == n) {
-        resume_file_ok = 1;
-        resume_read(b, n);
-    }
+    resume_file_ok = n == RESUME_FILE && fileXioLseek(f, 0, SEEK_SET) == 0 && fileXioRead(f, b, n) == n;
     fileXioClose(f);
+    if (resume_file_ok && resume_reload(b, n)) {
+        resume_file_ok = 0;
+        resume_save(0); /* everything, including what happened without the card */
+    }
 }
 
-static void resume_save(int slot)
+/* A card was inserted while running */
+static void card_sync(void)
 {
-    static char b[RESUME_FILE] __attribute__((aligned(64)));
-    int f, i;
-    if (slot < 0 || card < 0)
-        return;
-    if (resume_file_ok) {
-        if ((f = fileXioOpen(resume_file[card], FIO_O_WRONLY)) < 0) {
-            resume_file_ok = 0; /* gone: create it again next time */
-            save_failed();
-            return;
-        }
-        resume_line(slot, b);
-        if (fileXioLseek(f, slot * RESUME_LINE, SEEK_SET) != slot * RESUME_LINE || fileXioWrite(f, b, RESUME_LINE) != RESUME_LINE)
-            save_failed();
-    } else {
-        if ((f = fileXioOpen(resume_file[card], FIO_O_WRONLY | FIO_O_CREAT | FIO_O_TRUNC, 0666)) < 0) {
-            save_failed();
-            return;
-        }
-        for (i = 0; i < RESUME_DISCS; i++)
-            resume_line(i, b + i * RESUME_LINE);
-        resume_file_ok = fileXioWrite(f, b, RESUME_FILE) == RESUME_FILE;
-        if (!resume_file_ok)
-            save_failed();
+    if (settings_retry)
+        memset(&set_saved, 0xFF, sizeof(set_saved)); /* differs from everything: save again */
+    else if (!settings_loaded && memcmp(&set, &set_saved, sizeof(set)) == 0) {
+        settings_load(); /* started without a card and nothing changed yet */
+        settings_apply();
     }
-    fileXioClose(f);
+    settings_loaded = 1;
+    resume_load();
+    if (!resume_file_ok)
+        resume_save(0); /* another card without the file: create it */
 }
-
-static unsigned int clock_ms(void) { return (unsigned int)(GetTimerSystemTime() / (kBUSCLK / 1000)); }
 
 static void draw_frame(void)
 {
@@ -246,7 +305,7 @@ static void draw_frame(void)
 int main(void)
 {
     int ok = 1, r;
-    unsigned int t_card = 0, t_all = 0, t_circle = 0, t_key, prev_ms;
+    unsigned int t_card = 0, t_all = 0, t_circle = 0, t_sync = 0, t_key, prev_ms;
     int turned = 0, asking;
     static union { char text[40]; card_lines_t l; } old, fresh; /* starts as zeros */
 
@@ -291,10 +350,7 @@ int main(void)
         fail();
     }
     cdo(CDO_ROUTE, 1, 0, 0);
-    cdo(CDO_ANALOG, set.analog, 0, 0);
-    cdo(CDO_MODE, set.blocks, 0, 0);
-    UI.time_mode = set.time;
-    P.repeat = set.repeat;
+    settings_apply();
     P.state = ST_EMPTY;
     t_key = prev_ms = clock_ms();
 
@@ -308,6 +364,8 @@ int main(void)
         UI.dimmed = ms - t_key > 180000; /* burn-in protection after three minutes */
         if (k & PAD_START) {
             hw_stop();
+            if (t_sync && card >= 0)
+                card_sync();
             settings_save();
             resume_save(resume_exit());
             card_release();
@@ -336,7 +394,9 @@ int main(void)
 
         if (fileXioDevctl("cdo:", CDO_STATUS, NULL, 0, &u, sizeof(u)) == 0)
             player_step(t, &u.s, ms);
-        resume_save(resume_step(t, ms));
+        r = resume_step(t, ms);
+        if (!t_sync)
+            resume_save(r); /* otherwise card_sync() takes care of it */
         /* circle: short = turn the card's picture, held for 2 s = read mode */
         if ((k & PAD_CIRCLE) && !asking)
             t_circle = ms | 1;
@@ -354,6 +414,17 @@ int main(void)
             set.upright = !set.upright;
             turned = 1;
             ui_hint(ui_word(set.upright ? W_CARD_UPRIGHT : W_CARD_ACROSS));
+        }
+
+        if (card_search(ms)) {
+            ui_hint(ui_word(W_CARD_FOUND));
+            turned = 1;            /* show the picture at once */
+            t_sync = (ms + 2000) | 1; /* the card has just started, give it time for its SD card */
+        }
+        if (t_sync && (int)(ms - t_sync) >= 0) {
+            t_sync = 0;
+            if (card >= 0)
+                card_sync();
         }
 
         if (set.upright)
@@ -376,7 +447,7 @@ int main(void)
         /* save two seconds after the last key press, so that trying things out writes only once */
         set.time = UI.time_mode;
         set.repeat = P.repeat;
-        if (ms - t_key > 2000)
+        if (ms - t_key > 2000 && !t_sync)
             settings_save();
 
         if (P.state == ST_PLAYING)

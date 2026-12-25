@@ -21,5 +21,5 @@ void ui_card_text(char *target, int large); /* text for the card display, across
 typedef struct { char top[12], number[4], below[12], time[8]; } card_lines_t;
 void ui_card_lines(card_lines_t *c);
 const char *ui_word(int index);
-enum { W_REPEAT_OFF, W_REPEAT_ALL, W_REPEAT_ONE, W_READ_CONTINUOUS, W_READ_BLOCKS, W_ANALOG_ON, W_ANALOG_OFF, W_CARD_UPRIGHT, W_CARD_ACROSS, W_NOT_SAVED };
+enum { W_REPEAT_OFF, W_REPEAT_ALL, W_REPEAT_ONE, W_READ_CONTINUOUS, W_READ_BLOCKS, W_ANALOG_ON, W_ANALOG_OFF, W_CARD_UPRIGHT, W_CARD_ACROSS, W_CARD_FOUND, W_NOT_SAVED };
 #endif

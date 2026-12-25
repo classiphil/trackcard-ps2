@@ -15,6 +15,7 @@ static const char *const words[][2] = {
     [W_ANALOG_OFF] = {"Ton: nur Optik", "Audio: optical only"},
     [W_CARD_UPRIGHT] = {"Karte: hochkant", "Card: upright"},
     [W_CARD_ACROSS] = {"Karte: quer", "Card: across"},
+    [W_CARD_FOUND] = {"Karte verbunden", "Card connected"},
     [W_NOT_SAVED] = {"Karte: nicht gespeichert", "Card: not saved"},
 };
 

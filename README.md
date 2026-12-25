@@ -11,9 +11,9 @@
 
 TrackCard is an audio CD player for the PlayStation 2, designed for bit-perfect optical output to your DAC.
 
-Version 0.9.5 beta · [Changelog](CHANGELOG.md) · [Deutsche Anleitung](README.de.md)
+Version 0.9.6 beta · [Changelog](CHANGELOG.md) · [Deutsche Anleitung](README.de.md)
 
-**[Download TrackCard 0.9.5 beta](https://github.com/classiphil/trackcard-ps2/releases/tag/v0.9.5-beta)**
+**[Download TrackCard 0.9.6 beta](https://github.com/classiphil/trackcard-ps2/releases/tag/v0.9.6-beta)**
 
 ![Photo: TrackCard running on a PlayStation 2, the memory card shows track 7 and the time left on the CD](docs/trackcard_on_ps2.jpg)
 
@@ -100,6 +100,9 @@ update both.
 > saves and keep the original firmware from the
 > [sd2psXtd project](https://github.com/sd2psXtd/firmware) so you can go back.
 
+You can remove and insert the card at any time. The picture returns by itself, and changes made in
+the meantime are saved then. Wait a moment after pausing or changing a setting before you remove it.
+
 The card shows its normal picture again a few seconds after TrackCard ends.
 
 ## Tested hardware
@@ -150,6 +153,9 @@ In format 1, each byte is a column of 8 pixels, bit 0 on top, and `page` is y / 
 changed areas have to be sent. Repeat the "show" packet before its time runs out,
 otherwise the card returns to its normal screen. A button on the card does the same for
 15 seconds.
+
+sd2psXtd only answers after it has seen the standard memory card command `81 11` once. The console's
+menu sends it at power-on. If your program does not use MCMAN, send it yourself for cards inserted later.
 
 Command `0x70` is not part of the official protocol and may be assigned differently in the future.
 
