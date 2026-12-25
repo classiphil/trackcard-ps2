@@ -3,16 +3,29 @@
 
 /* One byte is 8 pixels below each other, bit 0 on top - the format of the display */
 static unsigned char picture[CARD_PAGES][CARD_W], sent[CARD_PAGES][CARD_W];
+static int upright, width = CARD_W, height = CARD_H;
 static int sent_ok; /* sent[] matches what the card has */
 
 enum { INFO, WRITE, SHOW, RELEASE };
 
 void card_clear(void) { memset(picture, 0, sizeof(picture)); }
 
+void card_upright(int on)
+{
+    upright = on;
+    width = on ? CARD_H : CARD_W;
+    height = on ? CARD_W : CARD_H;
+}
+
 void card_pixel(int x, int y, int on)
 {
-    if (x < 0 || y < 0 || x >= CARD_W || y >= CARD_H)
+    if (x < 0 || y < 0 || x >= width || y >= height)
         return;
+    if (upright) { /* the right edge of the display is on top */
+        int t = x;
+        x = CARD_W - 1 - y;
+        y = t;
+    }
     if (on)
         picture[y / 8][x] |= 1 << (y & 7);
     else
@@ -31,7 +44,8 @@ void card_rect(int x, int y, int w, int h, int on)
 
 static const card_glyph_t *glyph(int font, char c)
 {
-    return &card_glyphs[card_fonts[font].start + (c >= 32 && c < 96 ? c - 32 : 0)];
+    int i = c - card_fonts[font].first;
+    return &card_glyphs[card_fonts[font].start + (i >= 0 && i < card_fonts[font].count ? i : 0)];
 }
 
 /* All digits get the same width so that a running clock does not wobble */
@@ -75,12 +89,36 @@ void card_layout(const char *t)
             line[l][n++] = *t;
         }
     }
-    for (f = 0; f < CARD_FONTS - 1; f++)
+    card_upright(0);
+    for (f = 0; f < CARD_TEXT_FONTS - 1; f++)
         if (card_text_width(f, line[0]) <= CARD_W && card_text_width(f, line[1]) <= CARD_W)
             break;
     card_clear();
     for (i = 0; i < 2; i++)
         card_text(f, (CARD_W - card_text_width(f, line[i])) / 2, i * 32 + 16 + card_fonts[f].cap / 2, line[i]);
+}
+
+/* Centred line around the height y, in the largest font from "font" on that fits */
+static void centred(int font, int y, const char *s)
+{
+    while (font < CARD_TEXT_FONTS - 1 && card_text_width(font, s) > width - 2)
+        font++;
+    card_text(font, (width - card_text_width(font, s)) / 2, y + card_fonts[font].cap / 2, s);
+}
+
+void card_layout_upright(const char *top, const char *number, const char *below, const char *time)
+{
+    card_upright(1);
+    card_clear();
+    if (*number) {
+        centred(7, 12, top);
+        centred(CARD_NUMBER, 42, number);
+        centred(7, 82, below);
+    } else { /* message */
+        centred(4, 30, top);
+        centred(4, 56, below);
+    }
+    centred(*time >= 'A' ? 7 : 4, 106, time); /* a word instead of a time: small like the label */
 }
 
 int card_probe(void)

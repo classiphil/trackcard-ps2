@@ -1,8 +1,10 @@
 #include "player.h"
 #include <string.h>
+#include "resume.h"
 
 player_t P;
-static unsigned int seq, t_jump, t_load, t_pause;
+#define ASK_MS 10000
+static unsigned int seq, t_jump, t_load, t_pause, t_ask;
 static unsigned int t_repeat;
 static int current_end;
 static int jump_pending; /* jump requested, done after a short pause in key presses */
@@ -31,6 +33,31 @@ int toc_parse(const unsigned char *toc, track_t *t)
         n++;
     }
     return n;
+}
+
+/* Data tracks at the end do not count, as in CD Extra */
+void toc_id(const unsigned char *toc, char *id)
+{
+    unsigned int offsets[100] = {0};
+    int first = bcd(toc[7]), last = bcd(toc[17]), i;
+    offsets[0] = msf(toc + 27) + 150;
+    while (last > first && (toc[30 + 10 * (last - first)] & 0x40)) {
+        offsets[0] = msf(toc + 37 + 10 * (last - first)) + 150 - 11400;
+        last--;
+    }
+    for (i = first; i <= last; i++)
+        offsets[i] = msf(toc + 37 + 10 * (i - first)) + 150;
+    disc_id(id, first, last, offsets);
+}
+
+/* Where playback of this CD ended last time, or -1. Not right at the start or the end */
+static int last_position(void)
+{
+    int pos = resume_find(P.id) - 25, i;
+    for (i = 0; i < P.count; i++)
+        if (pos >= P.t[i].start && pos < P.t[i].end && pos > P.t[0].start + 10 * 75 && pos < P.t[P.count - 1].end - 10 * 75)
+            return pos;
+    return -1;
 }
 
 /* End of the continuous audio range starting at track i */
@@ -92,7 +119,7 @@ void player_step(int k, const cdo_status_t *s, unsigned int ms)
     static unsigned char toc[2128] __attribute__((aligned(64)));
 
     /* Disc removed or changed? */
-    if (P.state >= ST_NOT_AUDIO && (s->type < 0x10 || (P.state >= ST_STOPPED && !cdda(s->type)))) {
+    if (P.state >= ST_NOT_AUDIO && (s->type < 0x10 || (P.state >= ST_ASK && !cdda(s->type)))) {
         if (P.state >= ST_STOPPED)
             seq = hw_pause();
         P.state = ST_EMPTY;
@@ -111,16 +138,34 @@ void player_step(int k, const cdo_status_t *s, unsigned int ms)
         } else if (cdda(s->type) && (int)(ms - t_load) >= 0) {
             memset(toc, 0, sizeof(toc));
             P.count = hw_toc(toc) ? toc_parse(toc, P.t) : 0;
-            if (P.count)
-                play_from(P.t[0].start); /* like a car stereo: start right away */
-            else
+            if (P.count) {
+                toc_id(toc, P.id);
+                P.pos = last_position();
+                if (P.pos >= 0) {
+                    track_from_pos();
+                    P.state = ST_ASK;
+                    P.ask_left = ASK_MS / 1000;
+                    t_ask = ms + ASK_MS;
+                } else {
+                    play_from(P.t[0].start); /* like a car stereo: start right away */
+                }
+            } else {
                 t_load = ms + 1000;
+            }
         }
         return;
     }
-    if (P.state < ST_STOPPED) {
+    if (P.state == ST_ASK) {
+        int left = (int)(t_ask - ms);
+        P.ask_left = (left + 999) / 1000;
+        if (k & (T_RESTART | T_STOP))
+            play_from(P.t[0].start);
+        else if ((k & T_PLAY) || left <= 0) /* no answer: continue, the TV may be off */
+            play_from(P.pos);
         return;
     }
+    if (P.state < ST_STOPPED)
+        return;
 
     if (P.show_repeat && (int)(ms - t_repeat) >= 0)
         P.show_repeat = 0;

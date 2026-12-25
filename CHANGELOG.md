@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.5 beta – 2026-12-25
+
+- Remembers where you left off for the last 100 CDs (`TRACKCARD.POS` on the card) and asks whether to continue there or start from the beginning. CDs are recognised by their MusicBrainz Disc ID.
+- Upright picture on the memory card for consoles that stand on their side. Circle switches.
+- All settings are remembered: sound output, kind of time, repeat, card orientation and read mode (`TRACKCARD.CFG` on the card)
+- The fallback read mode is now on circle, held for two seconds
+- TrackCard says so if it cannot save to the card
+- No new card firmware needed, the one from 0.9.2 stays
+
+Versions 0.9.3 and 0.9.4 were never published.
+
 ## 0.9.2 beta – 2026-12-25
 
 - TrackCard now draws every pixel of the card's display itself. Design changes no longer need a new card firmware.

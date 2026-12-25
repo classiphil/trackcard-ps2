@@ -107,7 +107,7 @@ static float dpad_key(float x, float y, int r)
     return x + 24;
 }
 
-/* Button symbols, drawn here: 0 cross, 1 square, 2 triangle */
+/* Button symbols, drawn here: 0 cross, 1 square, 2 triangle, 3 circle */
 static float symbol(float x, float y, int s, const char *label)
 {
     float m = x + 12;
@@ -124,6 +124,16 @@ static float symbol(float x, float y, int s, const char *label)
     } else if (s == 2) {
         d_triangle(m, y - 6, m + 7, y + 6, m - 7, y + 6, C_BLUE, OPAQUE);
         d_triangle(m, y - 2, m + 3.5f, y + 4, m - 3.5f, y + 4, C_BOX, OPAQUE);
+    } else {
+        for (i = 0; i < 6; i++) { /* half widths of the rows of a ring */
+            static const char out[] = {2, 4, 5, 5, 6, 6}, in[] = {0, 0, 2, 3, 4, 4};
+            d_rect(m - out[i], y - 6 + i, out[i] * 2, 1, C_BLUE, OPAQUE);
+            d_rect(m - out[i], y + 5 - i, out[i] * 2, 1, C_BLUE, OPAQUE);
+            if (in[i]) {
+                d_rect(m - in[i], y - 6 + i, in[i] * 2, 1, C_BOX, OPAQUE);
+                d_rect(m - in[i], y + 5 - i, in[i] * 2, 1, C_BOX, OPAQUE);
+            }
+        }
     }
     return x + 24 + 7 + text_left(F_SMALL, x + 31, y, label, C_GREY) + 14;
 }
@@ -178,7 +188,16 @@ void ui_draw(const cdo_status_t *s)
         d_logo(152, 186, 104);
     }
 
-    if (P.state < ST_STOPPED) {
+    if (P.state == ST_ASK) { /* known CD */
+        int at = (P.pos - P.t[P.cur].start) / 75;
+        text_left(F_TEXT, 292, 130, de ? "Weiterspielen?" : "Continue?", C_WHITE);
+        sprintf(z, de ? "Zuletzt: Titel %d, %02d:%02d" : "Last time: track %d, %02d:%02d", P.t[P.cur].number, at / 60, at % 60);
+        text_left(F_SMALL, 292, 160, z, C_GREY);
+        symbol(292, 196, 0, de ? "Weiter" : "Continue");
+        symbol(292, 226, 3, de ? "Von vorn" : "From the beginning");
+        sprintf(z, de ? "Automatisch weiter in %d s" : "Continues by itself in %d s", P.ask_left);
+        text_left(F_SMALL, 292, 262, z, C_DIM);
+    } else if (P.state < ST_STOPPED) {
         const char *t = P.state == ST_EMPTY ? (de ? "Bitte Audio-CD einlegen" : "Please insert an audio CD")
                       : P.state == ST_LOADING ? (de ? "CD wird gelesen \xE2\x80\x93" : "Reading disc \xE2\x80\x93")
                                              : (de ? "Das ist keine Audio-CD" : "This is not an audio CD");
@@ -248,9 +267,10 @@ void ui_draw(const cdo_status_t *s)
     key_hint(x - 18, 380, "R", de ? "Titel" : "Track");
     x = dpad_key(36, 404, 0);
     x = dpad_key(x + 3, 404, 1) + 7;
-    x += text_left(F_SMALL, x, 404, de ? "10 Sekunden" : "10 seconds", C_GREY) + 14;
+    x += text_left(F_SMALL, x, 404, "10 s", C_GREY) + 14;
     x = key_hint(x, 404, "SELECT", de ? "Bild aus" : "Screen off");
     x = key_hint(x, 404, "START", de ? "Beenden" : "Exit");
+    symbol(x, 404, 3, de ? "Karte" : "Card");
     /* Sound output: optical is always on, analog is added; current state highlighted */
     x = dpad_key(36, 428, 2) + 7;
     x += text_left(F_SMALL, x, 428, de ? "Nur Optik" : "Optical only", s->analog ? C_DIM : C_BLUE) + 8;

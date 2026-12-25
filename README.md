@@ -11,13 +11,15 @@
 
 TrackCard is an audio CD player for the PlayStation 2, designed for bit-perfect optical output to your DAC.
 
-Version 0.9.2 beta · [Changelog](CHANGELOG.md) · [Deutsche Anleitung](README.de.md)
+Version 0.9.5 beta · [Changelog](CHANGELOG.md) · [Deutsche Anleitung](README.de.md)
 
-**[Download TrackCard 0.9.2 beta](https://github.com/classiphil/trackcard-ps2/releases/tag/v0.9.2-beta)**
+**[Download TrackCard 0.9.5 beta](https://github.com/classiphil/trackcard-ps2/releases/tag/v0.9.5-beta)**
 
 ![Photo: TrackCard running on a PlayStation 2, the memory card shows track 7 and the time left on the CD](docs/trackcard_on_ps2.jpg)
 
 ![Card display (rendered on a PC)](docs/card_display.png)
+
+![Card display upright (rendered on a PC)](docs/card_upright.png)
 
 Put a PSxMemCard Gen2 in the slot, insert a CD, and leave the TV off. The CD chip's
 digital signal goes straight to the optical output at 44.1 kHz. It bypasses the sound
@@ -33,10 +35,12 @@ way to your DAC.
 ## Features
 
 - Track number and time on the memory card (needs the included card firmware), switchable between track time, track left and CD left
+- Picture across or upright, for consoles that stand on their side
 - Direct 44.1 kHz optical output, designed to be bit-perfect: no resampling, no mixing, no volume control
 - Analog output as an extra, converted to 48 kHz
 - No gaps between tracks
 - Digital silence on pause and track changes
+- Continues each CD where you left off, for the last 100 CDs
 - Repeat all or one track, skip 10 seconds
 - German and English, PAL and NTSC, chosen automatically
 - Works without the card too, with the display on the TV only
@@ -63,9 +67,26 @@ You need a PS2 that can run homebrew, for example with FreeMcBoot or Funtuna, an
 | Triangle | repeat off / all / one track |
 | SELECT | picture off / on |
 | START | exit |
-| Circle | fallback read mode, if a disc does not play continuously |
+| Circle | turn the picture on the card: across / upright |
+| Circle, held for 2 seconds | fallback read mode, if a disc does not play continuously |
 
-Settings are not saved.
+TrackCard remembers the sound output, kind of time, repeat mode, card orientation and read
+mode in `TRACKCARD.CFG` on the memory card's SD card. This needs the card firmware below;
+without it TrackCard always starts with the defaults. Delete the file to reset everything.
+
+### Continue where you left off
+
+When you insert a known CD, TrackCard asks on the TV and on the card: cross continues at the last
+position, circle starts from the beginning. Without an answer it continues after 10 seconds, so
+this works with the TV off as well. TrackCard remembers the
+last 100 CDs in `TRACKCARD.POS` on the memory card's SD card, this also needs the card firmware.
+The position is saved on pause, stop and exit, when the CD is removed, and every 30 seconds in
+case the console is simply switched off. A CD that has played to its end starts from the
+beginning next time, without a question.
+
+CDs are recognised by their [MusicBrainz Disc ID](https://musicbrainz.org/doc/Disc_ID_Calculation),
+which is calculated from the table of contents. Different pressings of an album can have
+different IDs, and copies of the same CD share one.
 
 ## Card display
 

@@ -31,4 +31,8 @@ int main(void){int st[]={0,15000,30000,60000},a[]={0,0,0,0},x[]={0,0,0,1},m[]={1
  { char K[40]; memset(&P,0,sizeof P); P.state=ST_PLAYING; P.count=2; P.t[0]=(track_t){1,0,75*200}; P.t[1]=(track_t){2,75*200,75*500}; P.pos=75*230; P.cur=1; UI.ms=10000;
  ui_card_text(K,0); assert(!strcmp(K,"TITEL 02\n00:30")); ui_next_time(); ui_card_text(K,0); assert(!strcmp(K,"REST TITEL\n-04:30"));
  UI.ms+=1600; ui_card_text(K,0); assert(!strcmp(K,"TITEL 02\n-04:30")); P.pos=75*20; P.cur=0; ui_next_time(); UI.ms+=1600; ui_card_text(K,0); assert(!strcmp(K,"TITEL 01\nCD -08:00")); ui_next_time(); assert(UI.time_mode==0); }
+ /* upright display */
+ { card_lines_t c; UI.time_mode=2; P.state=ST_PLAYING; P.show_repeat=0; P.cur=1; P.pos=75*230; ui_card_lines(&c); assert(!strcmp(c.top,"TITEL")&&!strcmp(c.number,"02")&&!strcmp(c.below,"REST CD")&&!strcmp(c.time,"04:30"));
+ P.state=ST_PAUSED; UI.time_mode=0; UI.language=S_EN; ui_card_lines(&c); assert(!strcmp(c.top,"PAUSE")&&!strcmp(c.below,"TIME")&&!strcmp(c.time,"00:30"));
+ P.state=ST_STOPPED; P.cur=0; P.pos=0; ui_card_lines(&c); assert(!strcmp(c.number,"2")&&!strcmp(c.below,"TRACKS")&&!strcmp(c.time,"08:20")); P.state=ST_EMPTY; ui_card_lines(&c); assert(!c.number[0]&&!strcmp(c.top,"NO")); UI.language=S_DE; }
  puts("player logic ok");}

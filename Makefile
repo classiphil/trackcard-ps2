@@ -3,7 +3,7 @@
 # make preview    renders the TV screens on a PC
 EE_BIN = TRACKCARD.ELF
 IRX = iomanX fileXio sio2man padman libsd mmceman cdopt
-OBJ = main.o player.o strings.o ui.o card.o card_fonts.o assets.o draw_ps2.o
+OBJ = main.o player.o resume.o disc_id.o strings.o ui.o card.o card_fonts.o settings.o assets.o draw_ps2.o
 EE_OBJS = $(OBJ:%=src/%) $(IRX:%=src/%_irx.o)
 EE_INCS = -Isrc -I$(PS2DEV)/gsKit/include
 EE_LDFLAGS = -L$(PS2DEV)/gsKit/lib
@@ -15,14 +15,16 @@ HF = -O1 -Isrc -Iiop -Wall -Wno-misleading-indentation -Wno-unused-variable
 ifneq ($(filter test preview,$(MAKECMDGOALS)),)
 test:
 	mkdir -p build
-	$(HOSTCC) $(HF) test/t_player.c src/player.c src/strings.c -o build/t_player
+	$(HOSTCC) $(HF) test/t_player.c src/player.c src/resume.c src/disc_id.c src/strings.c -o build/t_player
 	$(HOSTCC) $(HF) test/t_engine.c iop/engine.c -o build/t_engine
 	$(HOSTCC) $(HF) test/t_analog.c iop/analog.c -lm -o build/t_analog
 	$(HOSTCC) $(HF) test/t_card.c src/card.c src/card_fonts.c -o build/t_card
-	cd build && ./t_player && ./t_engine && ./t_analog && ./t_card
+	$(HOSTCC) $(HF) test/t_resume.c src/player.c src/resume.c src/disc_id.c -o build/t_resume
+	$(HOSTCC) $(HF) test/t_settings.c src/settings.c -o build/t_settings
+	cd build && ./t_settings && ./t_resume && ./t_player && ./t_engine && ./t_analog && ./t_card
 preview:
 	mkdir -p build
-	$(HOSTCC) $(HF) test/draw_pc.c src/ui.c src/strings.c src/player.c src/assets.c -lm -o build/preview
+	$(HOSTCC) $(HF) test/draw_pc.c src/ui.c src/strings.c src/player.c src/resume.c src/disc_id.c src/assets.c -lm -o build/preview
 	cd build && ./preview
 .PHONY: test preview
 else

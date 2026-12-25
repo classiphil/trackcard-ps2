@@ -11,13 +11,15 @@
 
 TrackCard ist ein Audio-CD-Player für die PlayStation 2, ausgelegt auf bitgenaue optische Ausgabe an deinen DAC.
 
-Version 0.9.2 beta · [Änderungen](CHANGELOG.md) · [English](README.md)
+Version 0.9.5 beta · [Änderungen](CHANGELOG.md) · [English](README.md)
 
-**[TrackCard 0.9.2 beta herunterladen](https://github.com/classiphil/trackcard-ps2/releases/tag/v0.9.2-beta)**
+**[TrackCard 0.9.5 beta herunterladen](https://github.com/classiphil/trackcard-ps2/releases/tag/v0.9.5-beta)**
 
 ![Foto: TrackCard auf einer PlayStation 2, die Speicherkarte zeigt Titel 7 und die Restzeit der CD](docs/trackcard_on_ps2.jpg)
 
 ![Kartendisplay (am PC gerendert)](docs/card_display.png)
+
+![Kartendisplay hochkant (am PC gerendert)](docs/card_upright_de.png)
 
 PSxMemCard Gen2 in den Schacht, CD einlegen, Fernseher auslassen. Das Digitalsignal des
 CD-Chips geht mit 44,1 kHz direkt an den optischen Ausgang. Es umgeht den 48-kHz-Mischer
@@ -33,10 +35,12 @@ Lautstärkeregelung und keine Mischung.
 ## Funktionen
 
 - Titelnummer und Zeit auf der Speicherkarte (benötigt die mitgelieferte Karten-Firmware), umschaltbar zwischen Titelzeit, Rest des Titels und Rest der CD
+- Bild quer oder hochkant, für stehende Konsolen
 - Direkter optischer Ausgang mit 44,1 kHz, auf Bitgenauigkeit ausgelegt: keine Umrechnung, keine Mischung, keine Lautstärkeregelung
 - Zusätzlich Analogton, auf 48 kHz umgerechnet
 - Keine Lücken zwischen den Titeln
 - Digitale Stille bei Pause und Titelsprung
+- Spielt jede CD dort weiter, wo du aufgehört hast, für die letzten 100 CDs
 - Alles oder einen Titel wiederholen, 10 Sekunden springen
 - Deutsch und Englisch, PAL und NTSC, automatisch gewählt
 - Läuft auch ohne die Karte, dann nur mit der Anzeige am Fernseher
@@ -63,9 +67,26 @@ Voraussetzung ist eine PS2, die Homebrew startet, zum Beispiel mit FreeMcBoot od
 | Dreieck | Wiederholen aus / alle / ein Titel |
 | SELECT | Bild aus / an |
 | START | Beenden |
-| Kreis | Reserve-Lesemodus, falls eine CD nicht durchgehend läuft |
+| Kreis | Bild auf der Karte drehen: quer / hochkant |
+| Kreis, 2 Sekunden halten | Reserve-Lesemodus, falls eine CD nicht durchgehend läuft |
 
-Einstellungen werden nicht gespeichert.
+TrackCard merkt sich Tonausgang, Zeitart, Wiederholung, Kartenausrichtung und Lesemodus in
+`TRACKCARD.CFG` auf der SD-Karte der Speicherkarte. Dafür ist die Karten-Firmware (siehe unten)
+nötig, sonst startet TrackCard immer mit den Vorgaben. Zum Zurücksetzen die Datei löschen.
+
+### Weiterhören
+
+Legst du eine bekannte CD ein, fragt TrackCard am Fernseher und auf der Karte nach: Kreuz spielt an
+der letzten Stelle weiter, Kreis beginnt von vorn. Ohne Antwort geht es nach 10 Sekunden weiter, das
+klappt also auch mit ausgeschaltetem Fernseher. TrackCard merkt sich die
+letzten 100 CDs in `TRACKCARD.POS` auf der SD-Karte der Speicherkarte, auch dafür ist die
+Karten-Firmware nötig. Gespeichert wird bei Pause, Stopp und Beenden, beim Herausnehmen der CD
+und alle 30 Sekunden, falls die Konsole einfach ausgeschaltet wird. Eine zu Ende gespielte CD
+beginnt beim nächsten Mal ohne Rückfrage von vorn.
+
+Erkannt werden CDs an ihrer [MusicBrainz Disc ID](https://musicbrainz.org/doc/Disc_ID_Calculation),
+berechnet aus dem Inhaltsverzeichnis. Verschiedene Pressungen eines Albums können
+verschiedene Kennungen haben, Kopien derselben CD haben die gleiche.
 
 ## Kartendisplay
 
