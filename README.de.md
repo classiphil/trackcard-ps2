@@ -5,45 +5,63 @@
   </picture>
 </p>
 
-# TrackCard by classiphil
+<h1 align="center">TrackCard by classiphil</h1>
 
-**Deine PS2 als CD-Laufwerk, deine Speicherkarte als Display.**
+<p align="center"><strong>Deine PS2 als CD-Laufwerk, deine Speicherkarte als Display.</strong><br>Ein Audio-CD-Player für die PlayStation 2, ausgelegt auf bitgenaue optische Ausgabe an deinen DAC.</p>
 
-TrackCard ist ein Audio-CD-Player für die PlayStation 2, ausgelegt auf bitgenaue optische Ausgabe an deinen DAC.
+<p align="center">
+  <a href="https://github.com/classiphil/trackcard-ps2/releases"><img src="https://img.shields.io/github/v/release/classiphil/trackcard-ps2?include_prereleases&label=release&color=7C8CFF" alt="Release"></a>
+  <a href="#schnellstart"><img src="https://img.shields.io/badge/PlayStation%202-homebrew-22304F" alt="PlayStation 2 homebrew"></a>
+  <a href="#funktionen"><img src="https://img.shields.io/badge/optical-44.1%20kHz%20direct-0A84C6" alt="Optischer Ausgang: 44,1 kHz direkt"></a>
+  <a href="#lizenz"><img src="https://img.shields.io/badge/license-MIT%20%2B%20GPL--3.0-D65CE0" alt="Lizenz: MIT und GPL-3.0"></a>
+</p>
 
-Version 0.9.61 beta · [Änderungen](CHANGELOG.md) · [English](README.md)
+<p align="center">
+  <a href="https://github.com/classiphil/trackcard-ps2/releases/tag/v0.9.61-beta"><img src="https://img.shields.io/badge/Herunterladen-0.9.61%20beta-0A84C6?style=for-the-badge" alt="TrackCard 0.9.61 beta herunterladen" height="40"></a>
+</p>
 
-**[TrackCard 0.9.61 beta herunterladen](https://github.com/classiphil/trackcard-ps2/releases/tag/v0.9.61-beta)**
+<p align="center">
+  <a href="#schnellstart">Schnellstart</a> · <a href="#bedienung">Bedienung</a> · <a href="#kartendisplay">Kartendisplay</a> · <a href="#getestete-geräte">Getestete Geräte</a> · <a href="CHANGELOG.md">Änderungen</a> · <a href="README.md">English</a>
+</p>
 
-![Foto: TrackCard auf einer PlayStation 2, die Speicherkarte zeigt Titel 7 und die Restzeit der CD](docs/trackcard_on_ps2.jpg)
-
-![Kartendisplay (am PC gerendert)](docs/card_display.png)
-
-![Kartendisplay hochkant (am PC gerendert)](docs/card_upright_de.png)
+<table>
+  <tr>
+    <td rowspan="2" width="59%"><img src="docs/trackcard_on_ps2.jpg" alt="Foto: TrackCard auf einer PlayStation 2, die Speicherkarte zeigt Titel 7 und die Restzeit der CD"></td>
+    <td width="41%"><img src="docs/screen_de.png" alt="Bild am Fernseher (am PC gerendert)"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screen_start_de.png" alt="Startbild (am PC gerendert)"></td>
+  </tr>
+</table>
 
 PSxMemCard Gen2 in den Schacht, CD einlegen, Fernseher auslassen. Das Digitalsignal des
 CD-Chips geht mit 44,1 kHz direkt an den optischen Ausgang. Es umgeht den 48-kHz-Mischer
 des Soundchips, also gibt es auf dem Weg zum DAC keine Umrechnung, keine
 Lautstärkeregelung und keine Mischung.
 
-**Wichtig:** Die Anzeige auf der Karte funktioniert nur mit einer angepassten Karten-Firmware, die im Download enthalten ist. Siehe [Kartendisplay](#kartendisplay).
-
-![Bild am Fernseher (am PC gerendert)](docs/screen_de.png)
-
-![Startbild (am PC gerendert)](docs/screen_start_de.png)
+> [!IMPORTANT]
+> Die Anzeige auf der Karte funktioniert nur mit einer angepassten Karten-Firmware, die im Download enthalten ist. Siehe [Kartendisplay](#kartendisplay).
 
 ## Funktionen
 
-- Titelnummer und Zeit auf der Speicherkarte (benötigt die mitgelieferte Karten-Firmware), umschaltbar zwischen Titelzeit, Rest des Titels und Rest der CD
-- Bild quer oder hochkant, für stehende Konsolen
-- Direkter optischer Ausgang mit 44,1 kHz, auf Bitgenauigkeit ausgelegt: keine Umrechnung, keine Mischung, keine Lautstärkeregelung
-- Zusätzlich Analogton, auf 48 kHz umgerechnet
-- Keine Lücken zwischen den Titeln
-- Digitale Stille bei Pause und Titelsprung
-- Spielt jede CD dort weiter, wo du aufgehört hast, für die letzten 100 CDs
-- Alles oder einen Titel wiederholen, 10 Sekunden springen
-- Deutsch und Englisch, PAL und NTSC, automatisch gewählt
-- Läuft auch ohne die Karte, dann nur mit der Anzeige am Fernseher
+<table>
+  <tr>
+    <td width="50%" valign="top"><strong>💿 Direkter optischer Ausgang mit 44,1 kHz</strong><br>Auf Bitgenauigkeit ausgelegt: keine Umrechnung, keine Mischung, keine Lautstärkeregelung</td>
+    <td width="50%" valign="top"><strong>📟 Anzeige auf der Speicherkarte</strong><br>Titelnummer mit Titelzeit, Rest des Titels oder Rest der CD (benötigt die mitgelieferte Karten-Firmware)</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><strong>🔄 Quer oder hochkant</strong><br>Das Kartenbild lässt sich für stehende Konsolen drehen</td>
+    <td width="50%" valign="top"><strong>⏯️ Spielt dort weiter, wo du aufgehört hast</strong><br>Für die letzten 100 CDs</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><strong>🎵 Keine Lücken zwischen den Titeln</strong><br>Digitale Stille bei Pause und Titelsprung</td>
+    <td width="50%" valign="top"><strong>🔁 Wiederholen und springen</strong><br>Alles oder einen Titel wiederholen, 10 Sekunden springen</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><strong>🎚️ Zusätzlich Analogton</strong><br>Auf 48 kHz umgerechnet</td>
+    <td width="50%" valign="top"><strong>🌍 Deutsch und Englisch, PAL und NTSC</strong><br>Automatisch gewählt. Läuft auch ohne die Karte, dann nur mit der Anzeige am Fernseher</td>
+  </tr>
+</table>
 
 ## Schnellstart
 
@@ -90,12 +108,18 @@ verschiedene Kennungen haben, Kopien derselben CD haben die gleiche.
 
 ## Kartendisplay
 
+<p align="center">
+  <img src="docs/card_display.png" alt="Kartendisplay (am PC gerendert)" width="48%">
+  <img src="docs/card_upright_de.png" alt="Kartendisplay hochkant (am PC gerendert)" width="37%">
+</p>
+
 Die PSxMemCard Gen2 braucht eine angepasste Version der Firmware sd2psXtd 1.5.2. Sie liegt
 als `sd2psx_1.5.2-display.uf2` im Release-Paket und wird wie jedes andere sd2psXtd-Update eingespielt. Der Quellcode liegt im [Firmware-Fork](https://github.com/classiphil/sd2psXtd-trackcard/tree/trackcard-display).
 
 Vor 0.9.2 gab es eine andere Karten-Firmware. Player und Firmware müssen zusammenpassen,
 also bitte beide aktualisieren.
 
+> [!WARNING]
 > **Flashen auf eigene Gefahr.** Die Datei ist nur für die PSxMemCard Gen2 gedacht. Sichere
 > vorher deine Spielstände und hebe die originale Firmware vom
 > [sd2psXtd-Projekt](https://github.com/sd2psXtd/firmware) auf, damit du zurück kannst.
