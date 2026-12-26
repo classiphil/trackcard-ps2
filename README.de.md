@@ -40,7 +40,7 @@ des Soundchips, also gibt es auf dem Weg zum DAC keine Umrechnung, keine
 Lautstärkeregelung und keine Mischung.
 
 > [!IMPORTANT]
-> Die Anzeige auf der Karte funktioniert nur mit einer angepassten Karten-Firmware, die im Download enthalten ist. Siehe [Kartendisplay](#kartendisplay).
+> Die Anzeige auf der Karte funktioniert nur mit einer angepassten Karten-Firmware, die im Download enthalten ist. Alle anderen Funktionen der Karte bleiben erhalten. Siehe [Kartendisplay](#kartendisplay).
 
 ## Funktionen
 
