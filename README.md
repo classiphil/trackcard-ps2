@@ -40,7 +40,7 @@ chip's 48 kHz mixer, so there is no resampling, no volume control and no mixing 
 way to your DAC.
 
 > [!IMPORTANT]
-> The card display only works with a modified card firmware, which is included in the download. See [Card display](#card-display).
+> The card display only works with a modified card firmware, which is included in the download. All other functions of the card are kept. See [Card display](#card-display).
 
 ## Features
 
